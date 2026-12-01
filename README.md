@@ -15,7 +15,7 @@
 [![Upstream Base](https://img.shields.io/badge/Upstream-anefzaoui%2Fmisterdownloadmanager%20v0.5.2-informational.svg)](https://github.com/anefzaoui/misterdownloadmanager)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3%2B-green.svg)](LICENSE)
 [![Rust Version](https://img.shields.io/badge/Rust-1.95%2B-orange.svg)](https://www.rust-lang.org/)
-[![Android API](https://img.shields.io/badge/Android-API%2026--36-brightgreen.svg)](https://developer.android.com)
+[![Android API](https://img.shields.io/badge/Android-API%2035%2B%20(Target%2036)-brightgreen.svg)](https://developer.android.com)
 [![iOS Target](https://img.shields.io/badge/iOS-16.0%2B-lightgrey.svg)](https://developer.apple.com/ios/)
 
 <p>
@@ -28,7 +28,7 @@
   </a>
 </p>
 
-**Mobile-First (Native Android · Native iOS) · Shared Rust Core (`crates/mobile` & `crates/engine`) · Inherited Desktop & Extensions**
+**Native Android (Kotlin · Jetpack Compose) · Native iOS (Swift · SwiftUI) · Shared Rust Core (`crates/mobile` & `crates/engine`)**
 
 </div>
 
@@ -44,8 +44,8 @@
 
 **MDM Mobile (Hwai Edition)** brings the high-speed, multi-connection **Rust download engine** pioneered by upstream **Mister Download Manager** to mobile devices through **100% native frontends** and a dedicated mobile feature suite engineered by **Hwai Technology**:
 
-- **Original Mobile Engineering by Hwai Technology:** Instead of wrapping a desktop GUI on mobile, Hwai Technology built a dedicated Rust FFI bridge (`crates/mobile`), a 100% native **Android** app (**Kotlin & Jetpack Compose**), a 100% native **iOS** app (**Swift & SwiftUI**), and brand-new capabilities not present in the upstream v0.5.2 release — including **Playlist Download Management**, **Video Metadata Extraction**, and a **High-Precision Internet Speed Test**.
-- **Inherited Upstream Foundation (`anefzaoui/misterdownloadmanager` v0.5.2):** Built directly on Ahmed Nefzaoui's clean-room Rust download acceleration engine (`crates/engine` — containing no code from IDM or proprietary download managers), along with the inherited desktop workspace (`crates/app`, `crates/torrent`, `crates/cli`, `extension/`).
+- **Original Mobile Engineering by Hwai Technology:** Instead of wrapping a desktop GUI on mobile, Hwai Technology built a dedicated Rust FFI bridge (`crates/mobile`), a 100% native **Android** app (**Kotlin & Jetpack Compose** with bundled `yt-dlp` + `FFmpeg` extraction), a 100% native **iOS** app (**Swift & SwiftUI**), and brand-new capabilities not present in the upstream v0.5.2 release — including **Multi-Site Video Extraction**, **Playlist Download Management**, and a **High-Precision Internet Speed Test**.
+- **Inherited Upstream Rust Core (`anefzaoui/misterdownloadmanager` v0.5.2):** Built directly on Ahmed Nefzaoui's clean-room Rust download acceleration engine (`crates/engine` — containing no code from IDM or proprietary download managers).
 
 ---
 
@@ -53,21 +53,20 @@
 
 1. [What's New in This Mobile Edition (Hwai Technology)](#whats-new-in-this-mobile-edition-hwai-technology)
 2. [Inherited Upstream Core Capabilities](#inherited-upstream-core-capabilities)
-3. [Platform & Feature Support Matrix](#platform--feature-support-matrix)
+3. [Mobile Platform & Feature Support Matrix](#mobile-platform--feature-support-matrix)
 4. [Brand Identity & Color Palette](#brand-identity--color-palette)
-5. [Build Variants & Output Artifacts](#build-variants--output-artifacts)
+5. [Mobile Build Variants & Output Artifacts](#mobile-build-variants--output-artifacts)
 6. [Release Signing & Distribution Compliance](#release-signing--distribution-compliance)
 7. [Repository Structure](#repository-structure)
 8. [System Architecture & Data Flow](#system-architecture--data-flow)
 9. [Build & Local Development Setup](#build--local-development-setup)
    - [Local Android APK & AAB Build](#local-android-apk--aab-build)
    - [Docker Build Pipeline](#docker-build-pipeline)
-   - [Desktop App Build](#desktop-app-build)
    - [iOS Setup](#ios-setup)
 10. [Contributing & Code Standards](#contributing--code-standards)
 11. [Download Lifecycle State Machine](#download-lifecycle-state-machine)
 12. [Troubleshooting](#troubleshooting)
-13. [Maintainers, Upstream Credit & License](#maintainers-upstream-credit--license)
+13. [Maintainers, Contributors & License](#maintainers-contributors--license)
 
 ---
 
@@ -75,13 +74,13 @@
 
 All capabilities below were newly designed and engineered by **Hwai Technology** on top of the upstream `mdm-engine` core:
 
-- **Playlist Download Management (`crates/mobile/src/playlist.rs`, Android & iOS):** Full end-to-end playlist discovery, queue orchestration, per-item progress tracking, pause/resume, failed-item retry, ETA/speed telemetry, and M3U/M3U8 & playlist URL handling across Rust, Kotlin, and Swift.
+- **Multi-Site Video & Audio Extraction (`yt-dlp` + `FFmpeg`):** Real quality selection (`1080p`, `720p`, `480p`, `360p`, `Audio M4A/MP3`) with automatic `FFmpeg` audio+video muxing into playable `.mp4` files across Facebook, Instagram, TikTok, X, Vimeo, Dailymotion, and 1,000+ sites (plus YouTube in the `Full` APK edition).
+- **Playlist Download Management (`crates/mobile/src/playlist.rs`, Android & iOS):** Full end-to-end M3U/M3U8 playlist discovery, queue orchestration, per-item progress tracking, pause/resume, failed-item retry, and speed/ETA telemetry.
 - **Built-in High-Precision Internet Speed Test (Android & iOS):** Real-time Ping, Jitter, Download, and Upload measurement with native speedometer gauge UI and both **Mbps** and **MB/s (MBps)** reporting.
-- **Video Metadata Extraction (`crates/mobile/src/metadata.rs`, Android & iOS):** Native metadata extraction pipeline exposing titles, streams, and media details directly to mobile frontends.
 - **Zero-Copy Rust Mobile Bridge (`crates/mobile`):** Dedicated Tokio runtime, thread-safe snapshot scheduler, and dual foreign-function interfaces (**JNI** for Android `libmdm_mobile.so` and **C-ABI** for iOS `mdm_mobile.h`).
-- **100% Native Android Frontend (`android/`):** Built from scratch in **Kotlin & Jetpack Compose** with Material 3, Android 14+ Foreground Service (`dataSync`), live progress notifications, clipboard link detection, Sharesheet (`ACTION_SEND` / `ACTION_VIEW`), open-folder navigation, and **English & Arabic (RTL)** localization.
+- **100% Native Android Frontend (`android/`, Target API 36 / Android 35+ Ready):** Built in **Kotlin & Jetpack Compose** with Material 3, Android 14–16 Foreground Service (`dataSync`), live progress notifications, clipboard link detection, Sharesheet (`ACTION_SEND` / `ACTION_VIEW`), and **English & Arabic (RTL)** localization.
 - **100% Native iOS Frontend (`ios/`):** Built in **Swift & SwiftUI** with 1-to-1 screen parity with Android, native Share Extension, and Xcode asset catalog.
-- **Containerized Mobile Build Pipeline:** Multi-stage Docker Compose pipeline (`Dockerfile.mobile`, `compose.yaml`) and automated APK/AAB build scripts (`npm run build:libs`, `npm run apk`, `npm run bundle`).
+- **Containerized Mobile Build Pipeline:** Multi-stage Docker Compose pipeline (`Dockerfile.mobile`, `compose.yaml`) and automated signed Full APK + Play AAB build scripts (`npm run build:libs`, `npm run build:release`).
 
 ---
 
@@ -92,30 +91,26 @@ Inherited from **[anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/
 - **Dynamic Multi-Connection File Segmentation:** Concurrent HTTP/HTTPS stream splitting across available bandwidth.
 - **Resilient Resume & Checkpoint Persistence:** Atomic state persistence and HTTP resume validators (`ETag`, `Last-Modified`) stored in `<filename>.mdm.json`.
 - **Clean-Room Rust Core (`crates/engine`):** Memory-safe Rust download engine written without reverse-engineering or copying code from IDM or proprietary managers.
-- **BitTorrent Engine (Desktop):** Built-in torrent client (`crates/torrent`) powered by `librqbit` with rate limits.
-- **Desktop App & Browser Extensions:** Native `egui` desktop workspace (`crates/app`), CLI (`crates/cli`), native messaging host (`crates/nmhost`), and Chromium/Firefox extensions (`extension/`).
 
 ---
 
-## Platform & Feature Support Matrix
+## Mobile Platform & Feature Support Matrix
 
-| Capability / Platform | Android Native (`android/`) | iOS Native (`ios/`) | Desktop (`crates/app`, Upstream) | Rust Core (`crates/mobile` + `crates/engine`) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Multi-Connection HTTP/S** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
-| **Dynamic Segmentation** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
-| **Atomic Resume (`.mdm.json`)** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
-| **Playlist Download Manager** *(New)* | **VERIFIED** | **VERIFIED** | Upstream Desktop Workflow | **VERIFIED** (`crates/mobile/src/playlist.rs`) |
-| **Video Metadata Extraction** *(New)* | **VERIFIED** | **VERIFIED** | Upstream Helpers | **VERIFIED** (`crates/mobile/src/metadata.rs`) |
-| **Built-in Speed Test (Mbps / MBps)** *(New)* | **VERIFIED** | **VERIFIED** | N/A | Native Mobile Engine |
-| **Queue Scheduling & Limits** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** |
-| **Background Execution** | **Foreground Service** (`dataSync`) | **BGTaskScheduler** | System Tray / Background | Dedicated Tokio Runtime |
-| **Progress Notifications** | **VERIFIED** (Live Speed & %) | **VERIFIED** (Native Actions & Alerts) | Native OS Notifications | Engine Event Stream |
-| **Clipboard Link Detection** | **VERIFIED** (Live Auto-Detect & Actions) | **VERIFIED** (Native Paste & Alerts) | Supported via Tray / Grabber | N/A |
-| **Sharesheet / Share Extension** | **VERIFIED** (`ACTION_SEND` / `VIEW`) | **VERIFIED** (Share Extension) | N/A | N/A |
-| **Localization** | **VERIFIED** (English & Arabic RTL) | **VERIFIED** (English & Arabic) | 87 Languages (Upstream `i18n/`) | N/A |
-| **User Interface** | Kotlin / Jetpack Compose | Swift / SwiftUI | Rust / `egui` | Headless Core / FFI |
-| **BitTorrent Client** | Planned | Planned | **VERIFIED** | `crates/torrent` |
-| **Browser Extension Integration** | Unsupported (Mobile) | Unsupported (Mobile) | **VERIFIED** | Native Host (`crates/nmhost`) |
+| Capability / Platform | Android Native (`android/`) | iOS Native (`ios/`) | Rust Mobile Core (`crates/mobile` + `crates/engine`) |
+| :--- | :--- | :--- | :--- |
+| **Multi-Connection HTTP/S** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
+| **Dynamic Segmentation** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
+| **Atomic Resume (`.mdm.json`)** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
+| **Video & Audio Extraction (`yt-dlp` + `FFmpeg`)** *(New)* | **VERIFIED** (`Full` & `Play` editions) | Direct & Metadata | `MediaExtractorService` + `metadata.rs` |
+| **Playlist Download Manager** *(New)* | **VERIFIED** | **VERIFIED** | **VERIFIED** (`crates/mobile/src/playlist.rs`) |
+| **Built-in Speed Test (Mbps / MBps)** *(New)* | **VERIFIED** | **VERIFIED** | Native Mobile Engine |
+| **Queue Scheduling & Limits** | **VERIFIED** | **VERIFIED** | **VERIFIED** |
+| **Background Execution** | **Foreground Service** (`dataSync`) | **BGTaskScheduler** | Dedicated Tokio Runtime |
+| **Progress Notifications** | **VERIFIED** (Live Speed & %) | **VERIFIED** (Native Actions & Alerts) | Engine Event Stream |
+| **Clipboard Link Detection** | **VERIFIED** (Live Auto-Detect & Actions) | **VERIFIED** (Native Paste & Alerts) | N/A |
+| **Sharesheet / Share Extension** | **VERIFIED** (`ACTION_SEND` / `VIEW`) | **VERIFIED** (Share Extension) | N/A |
+| **Localization** | **VERIFIED** (English & Arabic RTL) | **VERIFIED** (English & Arabic) | N/A |
+| **User Interface** | Kotlin / Jetpack Compose | Swift / SwiftUI | Headless Core / FFI |
 
 ---
 
@@ -144,28 +139,15 @@ The mobile frontends adhere to the calibrated Light/Dark high-contrast design to
 
 ---
 
-## Build Variants & Output Artifacts
+## Mobile Build Variants & Output Artifacts
 
-### 1. Android Artifacts (`android/`, `applicationId = "com.hwaitechnology.mdm"`)
+### Android Artifacts (`android/`, `applicationId = "com.hwaitechnology.mdm"`, `targetSdk = 36`)
 | Build Variant | Output File | Target Audience & Purpose |
 | :--- | :--- | :--- |
-| **Debug APK** | `app-debug.apk` | Local testing with debug logging and symbol tables. |
-| **Release APK** | `app-release-unsigned.apk` / signed `.apk` | Direct sideloading and GitHub Releases distribution. |
-| **Release AAB** | `app-release.aab` | Google Play App Bundle with ABI splits. |
+| **Full Release APK** | `app-full-release.apk` | Signed standalone APK for direct install & GitHub Releases (supports YouTube, Facebook, Instagram, TikTok, Vimeo, +1,000 sites, direct URLs & M3U8). |
+| **Play Release AAB** | `app-play-release.aab` | Signed Google Play App Bundle with automatic ABI splits (Google Play policy-compliant; disables YouTube). |
+| **Full Debug APK** | `app-debug.apk` | Local testing build with debug logging. |
 | **Native Shared Libs** | `libmdm_mobile.so` | Compiled Rust JNI binaries for `arm64-v8a` and `x86_64`. |
-
-### 2. Inherited Desktop Artifacts (`crates/app`)
-| Platform | Distribution Format | Description |
-| :--- | :--- | :--- |
-| **Windows** | Inno Setup Installer (`.exe`) & Portable (`.zip`) | Self-contained executable with system tray & shell registration. |
-| **Linux** | AppImage, `.deb`, `.rpm`, `.tar.gz` | Universal desktop packages. |
-| **macOS** | Disk Image (`.dmg`) | Apple Silicon (`aarch64`) and Intel (`x86_64`). |
-
-### 3. Browser Extensions (`extension/`)
-| Browser Engine | Package Format | Distribution Channel |
-| :--- | :--- | :--- |
-| **Chromium** | `MisterDownloadManager-<v>-extension-chromium.zip` | Chrome, Edge, Brave, Opera, Vivaldi |
-| **Firefox** | `MisterDownloadManager-<v>-extension-firefox.xpi` | Mozilla Add-ons & manual sideload |
 
 ---
 
@@ -243,12 +225,10 @@ download-manager-android/
 
 ```mermaid
 flowchart TD
-    subgraph RustWorkspace["Rust Shared Core Workspace"]
+    subgraph RustWorkspace["Rust Shared Mobile Core"]
         Engine["mdm-engine (Upstream Core)\n(Segmentation, Sockets, Checkpoints)"]
         MobileCore["mdm-mobile (Hwai Technology)\n(FFI Bridge, Playlists, Video Metadata, Scheduler)"]
         Engine --> MobileCore
-        DesktopApp["mdm-app (Upstream Desktop)\n(egui GUI)"]
-        Engine --> DesktopApp
     end
 
     subgraph AndroidPlatform["Android Native (Kotlin / Jetpack Compose)"]
@@ -303,18 +283,18 @@ The Android application can be compiled directly on Linux or macOS with standard
    # or: bash tools/build-android-libs.sh
    ```
 
-4. **Build Android Debug APK or Release AAB:**
+4. **Build Signed Full APK & Google Play AAB (or Debug APK):**
    ```bash
-   npm run apk
-   # Output: android/app/build/outputs/apk/debug/app-debug.apk
+   # Signed Full Release APK + Play Release AAB (output/android/)
+   npm run build:release
 
-   npm run bundle
-   # Output: android/app/build/outputs/bundle/release/app-release.aab
+   # Local Debug APK
+   npm run apk
    ```
 
 5. **Install on Connected Device / Emulator:**
    ```bash
-   adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+   adb install -r output/android/app-full-release.apk
    ```
 
 ---
@@ -337,16 +317,6 @@ docker compose up --build android-app
 ```
 
 *For complete details, see [Docker Build Pipeline Documentation](docs/DOCKER_BUILD.md).*
-
----
-
-### Desktop App Build
-Compile and run the inherited native desktop application on Windows, Linux, or macOS:
-
-```bash
-cargo check -p mdm-app
-cargo run -p mdm-app
-```
 
 ---
 

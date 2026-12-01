@@ -7,11 +7,10 @@
 #   release waits for Windows and the extensions: a failed Linux or macOS build leaves those out.
 # - Run by hand (Actions -> Release -> Run workflow) it only builds and keeps them as artifacts:
 #   nothing is published, and nothing is sent to addons.mozilla.org or the Chrome Web Store.
-name: Release
+# Legacy upstream desktop release workflow — manual dispatch only (mobile releases use android-release.yml).
+name: Desktop Release (Manual)
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
