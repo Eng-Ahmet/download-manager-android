@@ -86,6 +86,10 @@ pub extern "C" fn mdm_mobile_init() {
     });
 }
 
+/// Sets the persistence directory used to store download and playlist metadata.
+///
+/// # Safety
+/// `dir_path` must either be null or point to a valid, null-terminated C string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_set_persistence_dir(dir_path: *const c_char) -> i32 {
     let result = std::panic::catch_unwind(|| {
@@ -120,6 +124,10 @@ pub extern "C" fn mdm_mobile_set_max_concurrent_downloads(max: u32) {
     });
 }
 
+/// Creates and enqueues a new download task.
+///
+/// # Safety
+/// `url` and `dest` must each be null or point to a valid, null-terminated C string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_create_download(
     url: *const c_char,
@@ -195,6 +203,10 @@ pub extern "C" fn mdm_mobile_remove_download(id: u64) -> i32 {
     result.unwrap_or(-2)
 }
 
+/// Restores a previously persisted download task.
+///
+/// # Safety
+/// `url` and `dest` must each be null or point to a valid, null-terminated C string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_restore_download(
     id: u64,
@@ -223,6 +235,10 @@ pub unsafe extern "C" fn mdm_mobile_restore_download(
     result.unwrap_or(-5)
 }
 
+/// Writes the current snapshot for download `id` into `out_snap`.
+///
+/// # Safety
+/// `out_snap` must either be null or point to a valid, writable `CMobileSnapshot`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_get_snapshot(id: u64, out_snap: *mut CMobileSnapshot) -> i32 {
     if out_snap.is_null() {
@@ -243,6 +259,11 @@ pub unsafe extern "C" fn mdm_mobile_get_snapshot(id: u64, out_snap: *mut CMobile
     result.unwrap_or(-3)
 }
 
+/// Writes all active and persisted download snapshots into `out_list`.
+///
+/// # Safety
+/// `out_list` must either be null or point to a valid, writable `CMobileSnapshotList`.
+/// The returned list must be released with `mdm_mobile_free_snapshot_list`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_get_all_snapshots(out_list: *mut CMobileSnapshotList) -> i32 {
     if out_list.is_null() {
@@ -267,6 +288,10 @@ pub unsafe extern "C" fn mdm_mobile_get_all_snapshots(out_list: *mut CMobileSnap
     result.unwrap_or(-2)
 }
 
+/// Releases heap-allocated C strings owned by `snap`.
+///
+/// # Safety
+/// `snap` must be null or point to a `CMobileSnapshot` previously populated by `mdm_mobile_get_snapshot`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_free_snapshot(snap: *mut CMobileSnapshot) {
     if snap.is_null() {
@@ -289,6 +314,10 @@ pub unsafe extern "C" fn mdm_mobile_free_snapshot(snap: *mut CMobileSnapshot) {
     });
 }
 
+/// Releases the array and strings owned by `list`.
+///
+/// # Safety
+/// `list` must be null or point to a `CMobileSnapshotList` previously populated by `mdm_mobile_get_all_snapshots`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_free_snapshot_list(list: *mut CMobileSnapshotList) {
     if list.is_null() {
@@ -324,6 +353,10 @@ pub unsafe extern "C" fn mdm_mobile_free_snapshot_list(list: *mut CMobileSnapsho
 // C FFI: Playlist Management Functions
 // ==========================================
 
+/// Frees a C string allocated by this library.
+///
+/// # Safety
+/// `s` must be null or a pointer previously returned by an `mdm_mobile_*_json` function.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_free_string(s: *mut c_char) {
     if !s.is_null() {
@@ -333,6 +366,10 @@ pub unsafe extern "C" fn mdm_mobile_free_string(s: *mut c_char) {
     }
 }
 
+/// Discovers playlist items for `url` and returns a newly allocated JSON C string.
+///
+/// # Safety
+/// `url` must be null or point to a valid, null-terminated C string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_discover_playlist_json(url: *const c_char) -> *mut c_char {
     let result = std::panic::catch_unwind(|| {
@@ -355,6 +392,10 @@ pub unsafe extern "C" fn mdm_mobile_discover_playlist_json(url: *const c_char) -
     result.unwrap_or(std::ptr::null_mut())
 }
 
+/// Creates a playlist download task.
+///
+/// # Safety
+/// `url`, `dest_dir`, and `title` must each be null or point to a valid, null-terminated C string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_create_playlist(
     url: *const c_char,
@@ -387,6 +428,10 @@ pub unsafe extern "C" fn mdm_mobile_create_playlist(
     result.unwrap_or(-5i64)
 }
 
+/// Starts a playlist download by ID.
+///
+/// # Safety
+/// Safe to call across FFI boundaries; panics are caught internally.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_start_playlist(id: u64) -> i32 {
     let result = std::panic::catch_unwind(|| {
@@ -399,6 +444,10 @@ pub unsafe extern "C" fn mdm_mobile_start_playlist(id: u64) -> i32 {
     result.unwrap_or(-2)
 }
 
+/// Pauses a playlist download by ID.
+///
+/// # Safety
+/// Safe to call across FFI boundaries; panics are caught internally.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_pause_playlist(id: u64) -> i32 {
     let result = std::panic::catch_unwind(|| {
@@ -411,6 +460,10 @@ pub unsafe extern "C" fn mdm_mobile_pause_playlist(id: u64) -> i32 {
     result.unwrap_or(-2)
 }
 
+/// Resumes a playlist download by ID.
+///
+/// # Safety
+/// Safe to call across FFI boundaries; panics are caught internally.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_resume_playlist(id: u64) -> i32 {
     let result = std::panic::catch_unwind(|| {
@@ -423,6 +476,10 @@ pub unsafe extern "C" fn mdm_mobile_resume_playlist(id: u64) -> i32 {
     result.unwrap_or(-2)
 }
 
+/// Cancels a playlist download by ID.
+///
+/// # Safety
+/// Safe to call across FFI boundaries; panics are caught internally.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_cancel_playlist(id: u64) -> i32 {
     let result = std::panic::catch_unwind(|| {
@@ -435,6 +492,10 @@ pub unsafe extern "C" fn mdm_mobile_cancel_playlist(id: u64) -> i32 {
     result.unwrap_or(-2)
 }
 
+/// Retries failed items in a playlist by ID.
+///
+/// # Safety
+/// Safe to call across FFI boundaries; panics are caught internally.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_retry_failed_playlist(id: u64) -> i32 {
     let result = std::panic::catch_unwind(|| {
@@ -447,6 +508,10 @@ pub unsafe extern "C" fn mdm_mobile_retry_failed_playlist(id: u64) -> i32 {
     result.unwrap_or(-2)
 }
 
+/// Removes a playlist by ID and optionally deletes downloaded files.
+///
+/// # Safety
+/// Safe to call across FFI boundaries; panics are caught internally.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_remove_playlist(id: u64, delete_files: i32) -> i32 {
     let result = std::panic::catch_unwind(|| {
@@ -459,6 +524,10 @@ pub unsafe extern "C" fn mdm_mobile_remove_playlist(id: u64, delete_files: i32) 
     result.unwrap_or(-2)
 }
 
+/// Returns a JSON snapshot for playlist `id`. Caller must free with `mdm_mobile_free_string`.
+///
+/// # Safety
+/// Safe to call across FFI boundaries; panics are caught internally.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_get_playlist_snapshot_json(id: u64) -> *mut c_char {
     let result = std::panic::catch_unwind(|| {
@@ -474,6 +543,10 @@ pub unsafe extern "C" fn mdm_mobile_get_playlist_snapshot_json(id: u64) -> *mut 
     result.unwrap_or(std::ptr::null_mut())
 }
 
+/// Extracts metadata JSON for `url`. Caller must free with `mdm_mobile_free_string`.
+///
+/// # Safety
+/// `url` must be null or point to a valid, null-terminated C string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_extract_video_metadata_json(url: *const c_char) -> *mut c_char {
     let result = std::panic::catch_unwind(|| {
@@ -495,6 +568,10 @@ pub unsafe extern "C" fn mdm_mobile_extract_video_metadata_json(url: *const c_ch
     result.unwrap_or(std::ptr::null_mut())
 }
 
+/// Returns a JSON array of all playlists. Caller must free with `mdm_mobile_free_string`.
+///
+/// # Safety
+/// Safe to call across FFI boundaries; panics are caught internally.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mdm_mobile_get_all_playlists_json() -> *mut c_char {
     let result = std::panic::catch_unwind(|| {

@@ -321,7 +321,10 @@ impl MobileEngine {
     // Playlist Management Methods
     // ==========================================
 
-    pub fn discover_playlist(&self, url_str: &str) -> Result<playlist::DiscoveredPlaylist, MobileError> {
+    pub fn discover_playlist(
+        &self,
+        url_str: &str,
+    ) -> Result<playlist::DiscoveredPlaylist, MobileError> {
         playlist::discover_playlist_sync(url_str).map_err(MobileError::Engine)
     }
 
@@ -335,7 +338,11 @@ impl MobileEngine {
         let discovered = self.discover_playlist(url_str)?;
         let title = custom_title.unwrap_or(&discovered.title);
         let safe_folder_name = mdm_engine::naming::sanitize(title);
-        let folder_name = if safe_folder_name.trim().is_empty() { "Playlist" } else { safe_folder_name.trim() };
+        let folder_name = if safe_folder_name.trim().is_empty() {
+            "Playlist"
+        } else {
+            safe_folder_name.trim()
+        };
         let dest_folder = PathBuf::from(dest_parent_dir).join(folder_name);
         let _ = std::fs::create_dir_all(&dest_folder);
 
@@ -357,7 +364,8 @@ impl MobileEngine {
                 playlist::MobilePlaylistItemStatus::Skipped
             };
 
-            let filename = playlist::format_numbered_filename(item.index, total_count, &item.title, "mp4");
+            let filename =
+                playlist::format_numbered_filename(item.index, total_count, &item.title, "mp4");
             let item_dest = dest_folder.join(filename);
 
             items.push(playlist::MobilePlaylistItem {
@@ -412,7 +420,9 @@ impl MobileEngine {
         let pl = p_map.get_mut(&id).ok_or(MobileError::NotFound(id))?;
         pl.state = playlist::MobilePlaylistState::Downloading;
         for item in pl.items.iter_mut() {
-            if item.status == playlist::MobilePlaylistItemStatus::Pending || item.status == playlist::MobilePlaylistItemStatus::Paused {
+            if item.status == playlist::MobilePlaylistItemStatus::Pending
+                || item.status == playlist::MobilePlaylistItemStatus::Paused
+            {
                 item.status = playlist::MobilePlaylistItemStatus::Queued;
             }
         }
@@ -431,7 +441,9 @@ impl MobileEngine {
 
         let dl_ids: Vec<u64> = pl.items.iter().filter_map(|it| it.download_id).collect();
         for item in pl.items.iter_mut() {
-            if item.status == playlist::MobilePlaylistItemStatus::Downloading || item.status == playlist::MobilePlaylistItemStatus::Queued {
+            if item.status == playlist::MobilePlaylistItemStatus::Downloading
+                || item.status == playlist::MobilePlaylistItemStatus::Queued
+            {
                 item.status = playlist::MobilePlaylistItemStatus::Paused;
             }
         }
@@ -480,7 +492,9 @@ impl MobileEngine {
         pl.state = playlist::MobilePlaylistState::Downloading;
 
         for item in pl.items.iter_mut() {
-            if item.status == playlist::MobilePlaylistItemStatus::Failed || item.status == playlist::MobilePlaylistItemStatus::Cancelled {
+            if item.status == playlist::MobilePlaylistItemStatus::Failed
+                || item.status == playlist::MobilePlaylistItemStatus::Cancelled
+            {
                 item.status = playlist::MobilePlaylistItemStatus::Queued;
                 item.download_id = None;
                 item.error = None;
@@ -521,7 +535,10 @@ impl MobileEngine {
         Ok(())
     }
 
-    pub fn get_playlist_snapshot(&self, id: u64) -> Result<playlist::MobilePlaylistSnapshot, MobileError> {
+    pub fn get_playlist_snapshot(
+        &self,
+        id: u64,
+    ) -> Result<playlist::MobilePlaylistSnapshot, MobileError> {
         let p_map = self.playlists.read();
         p_map.get(&id).cloned().ok_or(MobileError::NotFound(id))
     }
@@ -639,21 +656,21 @@ impl MobileEngine {
 
         // Restore Playlists
         let pl_file = dir.join("playlists_metadata.json");
-        if pl_file.exists() {
-            if let Ok(content) = std::fs::read_to_string(&pl_file) {
-                if let Ok(saved_playlists) = serde_json::from_str::<Vec<playlist::MobilePlaylistSnapshot>>(&content) {
-                    let mut p_map = self.playlists.write();
-                    let mut po = self.playlist_order.write();
-                    for mut pl in saved_playlists {
-                        if pl.id > max_id {
-                            max_id = pl.id;
-                        }
-                        pl.compute_aggregates();
-                        p_map.insert(pl.id, pl.clone());
-                        if !po.contains(&pl.id) {
-                            po.push(pl.id);
-                        }
-                    }
+        if pl_file.exists()
+            && let Ok(content) = std::fs::read_to_string(&pl_file)
+            && let Ok(saved_playlists) =
+                serde_json::from_str::<Vec<playlist::MobilePlaylistSnapshot>>(&content)
+        {
+            let mut p_map = self.playlists.write();
+            let mut po = self.playlist_order.write();
+            for mut pl in saved_playlists {
+                if pl.id > max_id {
+                    max_id = pl.id;
+                }
+                pl.compute_aggregates();
+                p_map.insert(pl.id, pl.clone());
+                if !po.contains(&pl.id) {
+                    po.push(pl.id);
                 }
             }
         }
@@ -728,7 +745,7 @@ impl MobileEngine {
 
         // 1. Clean up handles of downloads that finished or failed and retain terminal state
         let mut changed = false;
-        for (_id, entry) in dl_map.iter_mut() {
+        for entry in dl_map.values_mut() {
             if let Some(handle) = &entry.handle {
                 let snap = handle.snapshot();
                 match snap.state {
@@ -764,80 +781,83 @@ impl MobileEngine {
             let mut p_map = self.playlists.write();
             let max_playlist_items = *self.max_active_playlist_items.read();
 
-            for (_p_id, pl) in p_map.iter_mut() {
+            for pl in p_map.values_mut() {
                 // A. Update items from existing downloads
                 for item in pl.items.iter_mut() {
-                    if let Some(dl_id) = item.download_id {
-                        if let Some(entry) = dl_map.get(&dl_id) {
-                            if let Some(snap) = &entry.last_snapshot {
-                                item.downloaded_bytes = snap.downloaded;
-                                item.total_bytes = snap.size;
-                            } else {
-                                item.downloaded_bytes = entry.downloaded_checkpoint;
-                            }
+                    if let Some(dl_id) = item.download_id
+                        && let Some(entry) = dl_map.get(&dl_id)
+                    {
+                        if let Some(snap) = &entry.last_snapshot {
+                            item.downloaded_bytes = snap.downloaded;
+                            item.total_bytes = snap.size;
+                        } else {
+                            item.downloaded_bytes = entry.downloaded_checkpoint;
+                        }
 
-                            if let Some(handle) = &entry.handle {
-                                let s = handle.snapshot();
-                                item.downloaded_bytes = s.downloaded;
-                                item.total_bytes = s.size;
-                                let spd: u64 = s.connections.iter().map(|c| c.speed).sum();
-                                item.speed_bytes_per_sec = Some(spd);
-                                item.status = playlist::MobilePlaylistItemStatus::Downloading;
-                            } else if let Some(term) = entry.terminal_state {
-                                item.speed_bytes_per_sec = None;
-                                match term {
-                                    MobileDownloadState::Done => {
-                                        item.status = playlist::MobilePlaylistItemStatus::Completed;
-                                    }
-                                    MobileDownloadState::Failed => {
-                                        item.status = playlist::MobilePlaylistItemStatus::Failed;
-                                        item.error = entry.terminal_error.clone();
-                                    }
-                                    MobileDownloadState::Cancelled => {
-                                        item.status = playlist::MobilePlaylistItemStatus::Cancelled;
-                                    }
-                                    _ => {}
+                        if let Some(handle) = &entry.handle {
+                            let s = handle.snapshot();
+                            item.downloaded_bytes = s.downloaded;
+                            item.total_bytes = s.size;
+                            let spd: u64 = s.connections.iter().map(|c| c.speed).sum();
+                            item.speed_bytes_per_sec = Some(spd);
+                            item.status = playlist::MobilePlaylistItemStatus::Downloading;
+                        } else if let Some(term) = entry.terminal_state {
+                            item.speed_bytes_per_sec = None;
+                            match term {
+                                MobileDownloadState::Done => {
+                                    item.status = playlist::MobilePlaylistItemStatus::Completed;
                                 }
-                            } else if entry.paused {
-                                item.speed_bytes_per_sec = None;
-                                item.status = playlist::MobilePlaylistItemStatus::Paused;
+                                MobileDownloadState::Failed => {
+                                    item.status = playlist::MobilePlaylistItemStatus::Failed;
+                                    item.error = entry.terminal_error.clone();
+                                }
+                                MobileDownloadState::Cancelled => {
+                                    item.status = playlist::MobilePlaylistItemStatus::Cancelled;
+                                }
+                                _ => {}
                             }
+                        } else if entry.paused {
+                            item.speed_bytes_per_sec = None;
+                            item.status = playlist::MobilePlaylistItemStatus::Paused;
                         }
                     }
                 }
 
                 // B. If playlist is Downloading, schedule items up to limit
                 if pl.state == playlist::MobilePlaylistState::Downloading {
-                    let active_count = pl.items.iter().filter(|it| it.status == playlist::MobilePlaylistItemStatus::Downloading).count();
+                    let active_count = pl
+                        .items
+                        .iter()
+                        .filter(|it| it.status == playlist::MobilePlaylistItemStatus::Downloading)
+                        .count();
                     let mut can_schedule = max_playlist_items.saturating_sub(active_count);
 
                     for item in pl.items.iter_mut() {
                         if can_schedule == 0 {
                             break;
                         }
-                        if item.status == playlist::MobilePlaylistItemStatus::Queued {
-                            if let Some(dest_file) = &item.dest_file {
-                                if let Ok(parsed_url) = Url::parse(&item.url) {
-                                    let item_dl_id = self.next_id.fetch_add(1, Ordering::SeqCst);
-                                    let active = ActiveDownload {
-                                        url: parsed_url,
-                                        dest: PathBuf::from(dest_file),
-                                        handle: None,
-                                        paused: false,
-                                        terminal_state: None,
-                                        terminal_error: None,
-                                        last_snapshot: None,
-                                        downloaded_checkpoint: 0,
-                                    };
-                                    dl_map.insert(item_dl_id, active);
-                                    self.queue_order.write().push(item_dl_id);
+                        if item.status == playlist::MobilePlaylistItemStatus::Queued
+                            && let Some(dest_file) = &item.dest_file
+                            && let Ok(parsed_url) = Url::parse(&item.url)
+                        {
+                            let item_dl_id = self.next_id.fetch_add(1, Ordering::SeqCst);
+                            let active = ActiveDownload {
+                                url: parsed_url,
+                                dest: PathBuf::from(dest_file),
+                                handle: None,
+                                paused: false,
+                                terminal_state: None,
+                                terminal_error: None,
+                                last_snapshot: None,
+                                downloaded_checkpoint: 0,
+                            };
+                            dl_map.insert(item_dl_id, active);
+                            self.queue_order.write().push(item_dl_id);
 
-                                    item.download_id = Some(item_dl_id);
-                                    item.status = playlist::MobilePlaylistItemStatus::Downloading;
-                                    can_schedule -= 1;
-                                    changed = true;
-                                }
-                            }
+                            item.download_id = Some(item_dl_id);
+                            item.status = playlist::MobilePlaylistItemStatus::Downloading;
+                            can_schedule -= 1;
+                            changed = true;
                         }
                     }
                 }
@@ -845,14 +865,16 @@ impl MobileEngine {
                 // C. Recompute aggregates and determine completion
                 pl.compute_aggregates();
                 if pl.state == playlist::MobilePlaylistState::Downloading {
-                    let all_terminal = pl.items.iter().all(|it| matches!(
-                        it.status,
-                        playlist::MobilePlaylistItemStatus::Completed |
-                        playlist::MobilePlaylistItemStatus::Failed |
-                        playlist::MobilePlaylistItemStatus::Skipped |
-                        playlist::MobilePlaylistItemStatus::Unavailable |
-                        playlist::MobilePlaylistItemStatus::Cancelled
-                    ));
+                    let all_terminal = pl.items.iter().all(|it| {
+                        matches!(
+                            it.status,
+                            playlist::MobilePlaylistItemStatus::Completed
+                                | playlist::MobilePlaylistItemStatus::Failed
+                                | playlist::MobilePlaylistItemStatus::Skipped
+                                | playlist::MobilePlaylistItemStatus::Unavailable
+                                | playlist::MobilePlaylistItemStatus::Cancelled
+                        )
+                    });
                     if all_terminal {
                         if pl.failed_items > 0 {
                             pl.state = playlist::MobilePlaylistState::CompletedWithErrors;
@@ -881,37 +903,39 @@ impl MobileEngine {
             if slots_available == 0 {
                 break;
             }
-            if let Some(entry) = dl_map.get_mut(&id) {
-                if !entry.paused && entry.terminal_state.is_none() && entry.handle.is_none() {
-                    let s_file = state_path(&entry.dest);
-                    let _guard = self.runtime.enter();
-                    let handle = if s_file.exists() {
-                        Download::resume(
-                            s_file,
-                            reqwest::header::HeaderMap::new(),
-                            Options::default(),
-                        )
-                        .unwrap_or_else(|_| {
-                            let req = Request {
-                                url: entry.url.clone(),
-                                headers: reqwest::header::HeaderMap::new(),
-                                dest: Destination::File(entry.dest.clone()),
-                            };
-                            Download::start(req, Options::default())
-                        })
-                    } else {
+            if let Some(entry) = dl_map.get_mut(&id)
+                && !entry.paused
+                && entry.terminal_state.is_none()
+                && entry.handle.is_none()
+            {
+                let s_file = state_path(&entry.dest);
+                let _guard = self.runtime.enter();
+                let handle = if s_file.exists() {
+                    Download::resume(
+                        s_file,
+                        reqwest::header::HeaderMap::new(),
+                        Options::default(),
+                    )
+                    .unwrap_or_else(|_| {
                         let req = Request {
                             url: entry.url.clone(),
                             headers: reqwest::header::HeaderMap::new(),
                             dest: Destination::File(entry.dest.clone()),
                         };
                         Download::start(req, Options::default())
+                    })
+                } else {
+                    let req = Request {
+                        url: entry.url.clone(),
+                        headers: reqwest::header::HeaderMap::new(),
+                        dest: Destination::File(entry.dest.clone()),
                     };
+                    Download::start(req, Options::default())
+                };
 
-                    entry.handle = Some(handle);
-                    slots_available -= 1;
-                    changed = true;
-                }
+                entry.handle = Some(handle);
+                slots_available -= 1;
+                changed = true;
             }
         }
 
@@ -922,11 +946,14 @@ impl MobileEngine {
         }
     }
 
-    pub fn extract_video_metadata(&self, url_str: &str) -> Result<metadata::MobileVideoMetadata, MobileError> {
+    pub fn extract_video_metadata(
+        &self,
+        url_str: &str,
+    ) -> Result<metadata::MobileVideoMetadata, MobileError> {
         metadata::extract_metadata_sync(url_str).map_err(MobileError::Engine)
     }
 }
 
+pub mod ffi;
 pub mod metadata;
 pub mod playlist;
-pub mod ffi;

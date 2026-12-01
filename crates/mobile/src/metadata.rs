@@ -45,7 +45,9 @@ struct OEmbedResponse {
     thumbnail_url: Option<String>,
 }
 
-const VIDEO_EXTS: &[&str] = &["mp4", "mkv", "webm", "mov", "avi", "m4v", "3gp", "flv", "ts"];
+const VIDEO_EXTS: &[&str] = &[
+    "mp4", "mkv", "webm", "mov", "avi", "m4v", "3gp", "flv", "ts",
+];
 const AUDIO_EXTS: &[&str] = &["mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"];
 
 fn is_protected_streaming_host(host_norm: &str) -> bool {
@@ -110,7 +112,12 @@ fn build_direct_metadata(
     uploader: Option<String>,
     thumbnail_url: Option<String>,
 ) -> Option<MobileVideoMetadata> {
-    let mime = content_type.split(';').next().unwrap_or("").trim().to_lowercase();
+    let mime = content_type
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_lowercase();
     let url_ext = extension_from_url(parsed_url);
 
     let is_html = mime == "text/html" || mime == "application/xhtml+xml";
@@ -118,10 +125,10 @@ fn build_direct_metadata(
         return None;
     }
 
-    let is_video = mime.starts_with("video/")
-        || url_ext.as_deref().is_some_and(|e| VIDEO_EXTS.contains(&e));
-    let is_audio = mime.starts_with("audio/")
-        || url_ext.as_deref().is_some_and(|e| AUDIO_EXTS.contains(&e));
+    let is_video =
+        mime.starts_with("video/") || url_ext.as_deref().is_some_and(|e| VIDEO_EXTS.contains(&e));
+    let is_audio =
+        mime.starts_with("audio/") || url_ext.as_deref().is_some_and(|e| AUDIO_EXTS.contains(&e));
     let is_binary_file = !mime.is_empty()
         && !mime.starts_with("text/")
         && (mime == "application/octet-stream"
@@ -165,7 +172,11 @@ fn build_direct_metadata(
             width: None,
             height: None,
             ext,
-            video_codec: if is_video { Some("Source".to_string()) } else { None },
+            video_codec: if is_video {
+                Some("Source".to_string())
+            } else {
+                None
+            },
             audio_codec: Some("Source".to_string()),
             is_video,
             is_audio: true,
@@ -232,14 +243,14 @@ pub fn extract_metadata_sync(url_str: &str) -> Result<MobileVideoMetadata, Strin
                 "https://www.youtube.com/oembed?url={}&format=json",
                 urlencoding_encode(url_str)
             );
-            if let Ok(resp) = client.get(&oembed_url).send().await {
-                if let Ok(oembed) = resp.json::<OEmbedResponse>().await {
-                    if let Some(t) = oembed.title.filter(|t| !t.trim().is_empty()) {
-                        title = t;
-                    }
-                    uploader = oembed.author_name;
-                    thumbnail_url = oembed.thumbnail_url;
+            if let Ok(resp) = client.get(&oembed_url).send().await
+                && let Ok(oembed) = resp.json::<OEmbedResponse>().await
+            {
+                if let Some(t) = oembed.title.filter(|t| !t.trim().is_empty()) {
+                    title = t;
                 }
+                uploader = oembed.author_name;
+                thumbnail_url = oembed.thumbnail_url;
             }
 
             return Ok(MobileVideoMetadata {
@@ -305,52 +316,52 @@ pub fn extract_metadata_sync(url_str: &str) -> Result<MobileVideoMetadata, Strin
                 .unwrap_or("")
                 .to_lowercase();
 
-            if ct.contains("text/html") || ct.contains("application/xhtml") {
-                if let Ok(html) = resp.text().await {
-                    let og_title = extract_meta_tag(&html, "og:title")
-                        .or_else(|| extract_tag_content(&html, "title"))
-                        .map(|t| t.trim().to_string())
-                        .filter(|t| !t.is_empty());
-                    let og_image = extract_meta_tag(&html, "og:image");
-                    let og_desc = extract_meta_tag(&html, "og:description");
+            if (ct.contains("text/html") || ct.contains("application/xhtml"))
+                && let Ok(html) = resp.text().await
+            {
+                let og_title = extract_meta_tag(&html, "og:title")
+                    .or_else(|| extract_tag_content(&html, "title"))
+                    .map(|t| t.trim().to_string())
+                    .filter(|t| !t.is_empty());
+                let og_image = extract_meta_tag(&html, "og:image");
+                let og_desc = extract_meta_tag(&html, "og:description");
 
-                    if let Some(media_url) = extract_direct_media_url(&html, &parsed_url) {
-                        if let Ok(media_parsed) = Url::parse(&media_url) {
-                            let media_ct = match client.head(&media_url).send().await {
-                                Ok(r) if r.status().is_success() => r
-                                    .headers()
-                                    .get(reqwest::header::CONTENT_TYPE)
-                                    .and_then(|v| v.to_str().ok())
-                                    .unwrap_or("")
-                                    .to_string(),
-                                _ => String::new(),
-                            };
-                            if let Some(direct) = build_direct_metadata(
-                                &media_url,
-                                &media_parsed,
-                                &media_ct,
-                                None,
-                                og_title.clone(),
-                                og_desc.clone(),
-                                og_image.clone(),
-                            ) {
-                                return Ok(direct);
-                            }
-                        }
+                if let Some(media_url) = extract_direct_media_url(&html, &parsed_url)
+                    && let Ok(media_parsed) = Url::parse(&media_url)
+                {
+                    let media_ct = match client.head(&media_url).send().await {
+                        Ok(r) if r.status().is_success() => r
+                            .headers()
+                            .get(reqwest::header::CONTENT_TYPE)
+                            .and_then(|v| v.to_str().ok())
+                            .unwrap_or("")
+                            .to_string(),
+                        _ => String::new(),
+                    };
+                    if let Some(direct) = build_direct_metadata(
+                        &media_url,
+                        &media_parsed,
+                        &media_ct,
+                        None,
+                        og_title.clone(),
+                        og_desc.clone(),
+                        og_image.clone(),
+                    ) {
+                        return Ok(direct);
                     }
-
-                    // HTML page with no direct media stream found: report honestly (direct_file = false, formats = [])
-                    return Ok(MobileVideoMetadata {
-                        url: url_str.to_string(),
-                        title: og_title.unwrap_or_else(|| stem_from_url(&parsed_url)),
-                        video_id: None,
-                        uploader: og_desc,
-                        duration_secs: None,
-                        thumbnail_url: og_image,
-                        formats: Vec::new(),
-                        direct_file: false,
-                    });
                 }
+
+                // HTML page with no direct media stream found: report honestly (direct_file = false, formats = [])
+                return Ok(MobileVideoMetadata {
+                    url: url_str.to_string(),
+                    title: og_title.unwrap_or_else(|| stem_from_url(&parsed_url)),
+                    video_id: None,
+                    uploader: og_desc,
+                    duration_secs: None,
+                    thumbnail_url: og_image,
+                    formats: Vec::new(),
+                    direct_file: false,
+                });
             }
         }
 
@@ -390,10 +401,10 @@ fn extract_direct_media_url(html: &str, base_url: &Url) -> Option<String> {
         if resolved.scheme() != "http" && resolved.scheme() != "https" {
             continue;
         }
-        if let Some(ext) = extension_from_url(&resolved) {
-            if VIDEO_EXTS.contains(&ext.as_str()) || AUDIO_EXTS.contains(&ext.as_str()) {
-                return Some(resolved.to_string());
-            }
+        if let Some(ext) = extension_from_url(&resolved)
+            && (VIDEO_EXTS.contains(&ext.as_str()) || AUDIO_EXTS.contains(&ext.as_str()))
+        {
+            return Some(resolved.to_string());
         }
     }
     None
@@ -489,7 +500,18 @@ mod tests {
     #[test]
     fn rejects_html_content_type_as_direct_media() {
         let url = Url::parse("https://example.com/video.mp4").unwrap();
-        assert!(build_direct_metadata("https://example.com/video.mp4", &url, "text/html; charset=utf-8", Some(4096), None, None, None).is_none());
+        assert!(
+            build_direct_metadata(
+                "https://example.com/video.mp4",
+                &url,
+                "text/html; charset=utf-8",
+                Some(4096),
+                None,
+                None,
+                None
+            )
+            .is_none()
+        );
     }
 
     #[test]

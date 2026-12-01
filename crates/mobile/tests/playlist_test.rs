@@ -1,5 +1,5 @@
-use mdm_mobile::playlist::*;
 use mdm_mobile::MobileEngine;
+use mdm_mobile::playlist::*;
 use tempfile::tempdir;
 
 #[test]
@@ -9,13 +9,21 @@ fn test_playlist_creation_and_aggregates() {
     engine.set_persistence_dir(tmp.path().to_str().unwrap());
 
     // 1. URL detection
-    assert!(is_playlist_url("https://www.youtube.com/playlist?list=PL123456789"));
+    assert!(is_playlist_url(
+        "https://www.youtube.com/playlist?list=PL123456789"
+    ));
     assert!(is_playlist_url("https://example.com/stream/index.m3u8"));
     assert!(!is_playlist_url("https://example.com/file.zip"));
 
     // 2. Format numbered filename
-    assert_eq!(format_numbered_filename(1, 10, "Intro Song", "mp3"), "01 - Intro Song.mp3");
-    assert_eq!(format_numbered_filename(42, 150, "Episode 01", "mp4"), "042 - Episode 01.mp4");
+    assert_eq!(
+        format_numbered_filename(1, 10, "Intro Song", "mp3"),
+        "01 - Intro Song.mp3"
+    );
+    assert_eq!(
+        format_numbered_filename(42, 150, "Episode 01", "mp4"),
+        "042 - Episode 01.mp4"
+    );
 
     // 3. YouTube playlists must be cleanly rejected (never generate fake sample items)
     let yt_err = engine.create_playlist(
@@ -24,7 +32,10 @@ fn test_playlist_creation_and_aggregates() {
         Some("YouTube Test"),
         None,
     );
-    assert!(yt_err.is_err(), "YouTube playlists must not create fake placeholder items");
+    assert!(
+        yt_err.is_err(),
+        "YouTube playlists must not create fake placeholder items"
+    );
 
     // 4. Create valid direct playlist collection
     let pl_id = engine
@@ -39,7 +50,9 @@ fn test_playlist_creation_and_aggregates() {
     assert!(pl_id > 0);
 
     // 5. Inspect snapshot
-    let snap = engine.get_playlist_snapshot(pl_id).expect("Snapshot should exist");
+    let snap = engine
+        .get_playlist_snapshot(pl_id)
+        .expect("Snapshot should exist");
     assert_eq!(snap.title, "My Test Playlist");
     assert_eq!(snap.total_items, 1);
     assert_eq!(snap.state, MobilePlaylistState::Created);
@@ -55,16 +68,22 @@ fn test_playlist_creation_and_aggregates() {
     assert_eq!(paused_snap.state, MobilePlaylistState::Paused);
 
     // 8. Resume playlist
-    engine.resume_playlist(pl_id).expect("Should resume playlist");
+    engine
+        .resume_playlist(pl_id)
+        .expect("Should resume playlist");
     let resumed_snap = engine.get_playlist_snapshot(pl_id).unwrap();
     assert_eq!(resumed_snap.state, MobilePlaylistState::Downloading);
 
     // 9. Cancel playlist
-    engine.cancel_playlist(pl_id).expect("Should cancel playlist");
+    engine
+        .cancel_playlist(pl_id)
+        .expect("Should cancel playlist");
     let cancelled_snap = engine.get_playlist_snapshot(pl_id).unwrap();
     assert_eq!(cancelled_snap.state, MobilePlaylistState::Cancelled);
 
     // 10. Remove playlist
-    engine.remove_playlist(pl_id, false).expect("Should remove playlist");
+    engine
+        .remove_playlist(pl_id, false)
+        .expect("Should remove playlist");
     assert!(engine.get_playlist_snapshot(pl_id).is_err());
 }

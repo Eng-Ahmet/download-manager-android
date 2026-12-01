@@ -134,7 +134,9 @@ impl MobilePlaylistSnapshot {
             self.progress_fraction = 0.0;
         }
 
-        if total_speed > 0 && let Some(expected) = self.total_expected_bytes {
+        if total_speed > 0
+            && let Some(expected) = self.total_expected_bytes
+        {
             if expected > self.total_downloaded_bytes {
                 let remaining = expected - self.total_downloaded_bytes;
                 self.eta_seconds = Some(remaining / total_speed);
@@ -189,9 +191,7 @@ pub fn discover_playlist_sync(url_str: &str) -> Result<DiscoveredPlaylist, Strin
     let host_norm = host.strip_prefix("www.").unwrap_or(&host);
 
     // 1. Protected YouTube playlists are not supported on the mobile edition
-    if host_norm == "youtube.com"
-        || host_norm.ends_with(".youtube.com")
-        || host_norm == "youtu.be"
+    if host_norm == "youtube.com" || host_norm.ends_with(".youtube.com") || host_norm == "youtu.be"
     {
         return Err(
             "YouTube playlists are not supported in the mobile edition. Use a direct M3U/M3U8 playlist or direct file URLs."
@@ -211,7 +211,10 @@ pub fn discover_playlist_sync(url_str: &str) -> Result<DiscoveredPlaylist, Strin
 
         let mut items = Vec::new();
         // Parse manifest entries (supports both absolute and relative URLs + #EXTINF titles)
-        if let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() {
+        if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
             let res = rt.block_on(async {
                 let client = reqwest::Client::builder()
                     .timeout(std::time::Duration::from_secs(8))
@@ -244,27 +247,29 @@ pub fn discover_playlist_sync(url_str: &str) -> Result<DiscoveredPlaylist, Strin
                     if trimmed.starts_with('#') {
                         continue;
                     }
-                    if let Ok(resolved) = parsed_url.join(trimmed) {
-                        if resolved.scheme() == "http" || resolved.scheme() == "https" {
-                            let item_title = pending_title.take().unwrap_or_else(|| {
-                                resolved
-                                    .path_segments()
-                                    .and_then(|mut s| s.next_back())
-                                    .filter(|s| !s.is_empty())
-                                    .map(|s| s.rsplit_once('.').map(|(n, _)| n).unwrap_or(s).to_string())
-                                    .unwrap_or_else(|| format!("Track #{idx}"))
-                            });
-                            items.push(DiscoveredItem {
-                                index: idx,
-                                url: resolved.to_string(),
-                                title: item_title,
-                                duration_secs: None,
-                                unavailable: false,
-                            });
-                            idx += 1;
-                            if idx > 1000 {
-                                break;
-                            }
+                    if let Ok(resolved) = parsed_url.join(trimmed)
+                        && (resolved.scheme() == "http" || resolved.scheme() == "https")
+                    {
+                        let item_title = pending_title.take().unwrap_or_else(|| {
+                            resolved
+                                .path_segments()
+                                .and_then(|mut s| s.next_back())
+                                .filter(|s| !s.is_empty())
+                                .map(|s| {
+                                    s.rsplit_once('.').map(|(n, _)| n).unwrap_or(s).to_string()
+                                })
+                                .unwrap_or_else(|| format!("Track #{idx}"))
+                        });
+                        items.push(DiscoveredItem {
+                            index: idx,
+                            url: resolved.to_string(),
+                            title: item_title,
+                            duration_secs: None,
+                            unavailable: false,
+                        });
+                        idx += 1;
+                        if idx > 1000 {
+                            break;
                         }
                     }
                 }
@@ -272,7 +277,9 @@ pub fn discover_playlist_sync(url_str: &str) -> Result<DiscoveredPlaylist, Strin
         }
 
         if items.is_empty() {
-            return Err("No downloadable media links found inside this M3U/M3U8 playlist.".to_string());
+            return Err(
+                "No downloadable media links found inside this M3U/M3U8 playlist.".to_string(),
+            );
         }
 
         return Ok(DiscoveredPlaylist {
