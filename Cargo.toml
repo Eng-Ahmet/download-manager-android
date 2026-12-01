@@ -7,7 +7,7 @@ version = "0.5.2"
 edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-or-later"
-authors = ["Ahmed Nefzaoui"]
+authors = ["Ahmed Nefzaoui", "Hwai Technology <https://github.com/Hwai-technology>"]
 publish = false
 
 [workspace.dependencies]

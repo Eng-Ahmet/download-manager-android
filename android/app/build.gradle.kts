@@ -9,7 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.misterdownloadmanager"
+        applicationId = "com.hwaitechnology.mdm"
         minSdk = 26
         targetSdk = 35
         versionCode = 520

@@ -1,11 +1,11 @@
 [package]
 name = "mdm-mobile"
-description = "Mister Download Manager Mobile FFI core for Android and iOS"
+description = "Native Mobile FFI core, playlist manager, and video metadata extractor for MDM Mobile (Android & iOS)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-authors.workspace = true
+authors = ["Hwai Technology <https://github.com/Hwai-technology>", "Eng. Ahmet Asaad Hammoud", "Eng. Maya"]
 publish.workspace = true
 
 [lib]

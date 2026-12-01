@@ -42,16 +42,38 @@ fun SettingsScreen(
 
     LaunchedEffect(showLicenseDialog) {
         if (showLicenseDialog && licenseText == null) {
-            licenseText = try {
+            val legalHeader = buildString {
+                appendLine("MDM Mobile — Mister Download Manager (Hwai Edition)")
+                appendLine("====================================================")
+                appendLine("Independent mobile derivative work (modified Nov–Dec 2026).")
+                appendLine("Not affiliated with or endorsed by the upstream author.")
+                appendLine()
+                appendLine("Copyright (c) 2026 Hwai Technology (Eng. Ahmet Asaad Hammoud, Eng. Maya)")
+                appendLine("  Native Android/iOS apps, crates/mobile FFI, Playlist Manager,")
+                appendLine("  Video Metadata Extraction, and Built-in Speed Test.")
+                appendLine("  Source: https://github.com/Hwai-technology/download-manager-android")
+                appendLine()
+                appendLine("Copyright (c) 2026 Ahmed Nefzaoui")
+                appendLine("  Upstream Core Engine (derived from Mister Download Manager v0.5.2).")
+                appendLine("  Upstream: https://github.com/anefzaoui/misterdownloadmanager")
+                appendLine()
+                appendLine("Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).")
+                appendLine("This program comes with ABSOLUTELY NO WARRANTY; see sections 15–16 below.")
+                appendLine("====================================================")
+                appendLine()
+            }
+            val gplBody = try {
                 context.assets.open("LICENSE.txt").bufferedReader().use { it.readText() }
             } catch (_: Exception) {
                 "GNU General Public License v3.0\nhttps://www.gnu.org/licenses/gpl-3.0.en.html"
             }
+            licenseText = legalHeader + gplBody
         }
     }
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         // Section: Appearance
@@ -228,6 +250,17 @@ fun SettingsScreen(
             subtitle = stringResource(R.string.settings_github_repo_desc),
             onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Hwai-technology/download-manager-android"))
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+            }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        SettingsItemCard(
+            icon = Icons.Default.AccountTree,
+            title = stringResource(R.string.settings_upstream_repo),
+            subtitle = stringResource(R.string.settings_upstream_repo_desc),
+            onClick = {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/anefzaoui/misterdownloadmanager"))
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(intent)
             }

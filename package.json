@@ -19,7 +19,7 @@
     "kotlin",
     "jetpack-compose"
   ],
-  "author": "",
-  "license": "GPL-3.0-only"
+  "author": "Hwai Technology (derived from anefzaoui/misterdownloadmanager by Ahmed Nefzaoui)",
+  "license": "GPL-3.0-or-later"
 }
 

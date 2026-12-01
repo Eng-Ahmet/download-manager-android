@@ -48,7 +48,7 @@ public struct SettingsView: View {
                     HStack {
                         Image(systemName: "info.circle")
                             .foregroundColor(MDMTheme.electricBlue)
-                        Text("Mister Download Manager")
+                        Text("MDM Mobile (Hwai Edition)")
                         Spacer()
                         Text("v0.5.2")
                             .foregroundColor(.secondary)
@@ -58,7 +58,19 @@ public struct SettingsView: View {
                         HStack {
                             Image(systemName: "link")
                                 .foregroundColor(MDMTheme.electricBlue)
-                            Text("GitHub Repository")
+                            Text("Source Code (Hwai Technology)")
+                            Spacer()
+                            Image(systemName: "arrow.up.right.square")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+
+                    Link(destination: URL(string: "https://github.com/anefzaoui/misterdownloadmanager")!) {
+                        HStack {
+                            Image(systemName: "arrow.triangle.branch")
+                                .foregroundColor(MDMTheme.electricBlue)
+                            Text("Upstream Core Project (anefzaoui)")
                             Spacer()
                             Image(systemName: "arrow.up.right.square")
                                 .font(.caption)
@@ -70,7 +82,7 @@ public struct SettingsView: View {
                         HStack {
                             Image(systemName: "doc.text")
                                 .foregroundColor(MDMTheme.electricBlue)
-                            Text("Open-source License (GPLv3)")
+                            Text("License & Copyright Notices (GPLv3+)")
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.caption2)
@@ -91,6 +103,24 @@ struct LicenseDetailSheet: View {
     @Environment(\.presentationMode) var presentationMode
 
     private let licenseSummary = """
+    MDM Mobile — Mister Download Manager (Hwai Edition)
+    ====================================================
+    Independent mobile derivative work (modified Nov–Dec 2026).
+    Not affiliated with or endorsed by the upstream author.
+
+    Copyright (c) 2026 Hwai Technology (Eng. Ahmet Asaad Hammoud, Eng. Maya)
+      Native Android/iOS apps, crates/mobile FFI, Playlist Manager,
+      Video Metadata Extraction, and Built-in Speed Test.
+      Source: https://github.com/Hwai-technology/download-manager-android
+
+    Copyright (c) 2026 Ahmed Nefzaoui
+      Upstream Core Engine (derived from Mister Download Manager v0.5.2).
+      Upstream: https://github.com/anefzaoui/misterdownloadmanager
+
+    Licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later).
+    This program comes with ABSOLUTELY NO WARRANTY.
+
+    ----------------------------------------------------
     GNU GENERAL PUBLIC LICENSE
     Version 3, 29 June 2007
 
@@ -98,9 +128,8 @@ struct LicenseDetailSheet: View {
     Everyone is permitted to copy and distribute verbatim copies
     of this license document, but changing it is not allowed.
 
-    Preamble
     The GNU General Public License is a free, copyleft license for software and other kinds of works.
-    The licenses for most software and other practical works are designed to take away your freedom to share and change the works. By contrast, the GNU General Public License is intended to guarantee your freedom to share and change all versions of a program--to make sure it remains free software for all its users.
+    It guarantees your freedom to share and change all versions of a program--to make sure it remains free software for all its users.
 
     Full license text available at:
     https://www.gnu.org/licenses/gpl-3.0.en.html

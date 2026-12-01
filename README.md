@@ -1,113 +1,131 @@
-# Mister Download Manager (MDM)
+# MDM Mobile — Mister Download Manager (Hwai Edition)
 
 <div align="center">
 
-<img src="art/Mister%20Download%20Manager.png" alt="Mister Download Manager Logo" width="160" height="160" />
+<img src="art/Mister%20Download%20Manager.png" alt="MDM Mobile Logo" width="160" height="160" />
 
-### High-Performance Native Cross-Platform Download Acceleration Engine & Frontends
+### Native Android & iOS Download Manager, Playlist Engine & Built-in Speed Test  
+**Independent Mobile Fork Powered by the Mister Download Manager Rust Core (`GPL-3.0-or-later`)**
 
-[![CI Pipeline](https://github.com/anefzaoui/download-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/anefzaoui/download-manager/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Release-v0.5.2-blue.svg)](https://github.com/anefzaoui/download-manager/releases)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg)](LICENSE)
+[![CI Pipeline](https://github.com/Hwai-technology/download-manager-android/actions/workflows/ci.yml/badge.svg)](https://github.com/Hwai-technology/download-manager-android/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/Version-v0.5.2--mobile-blue.svg)](https://github.com/Hwai-technology/download-manager-android/releases)
+[![Upstream Base](https://img.shields.io/badge/Upstream-anefzaoui%2Fmisterdownloadmanager%20v0.5.2-informational.svg)](https://github.com/anefzaoui/misterdownloadmanager)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3%2B-green.svg)](LICENSE)
 [![Rust Version](https://img.shields.io/badge/Rust-1.95%2B-orange.svg)](https://www.rust-lang.org/)
 [![Android API](https://img.shields.io/badge/Android-API%2026%2B%20(Oreo%2B)-brightgreen.svg)](https://developer.android.com)
 [![iOS Target](https://img.shields.io/badge/iOS-16.0%2B-lightgrey.svg)](https://developer.apple.com/ios/)
 
-**Desktop (Windows · Linux · macOS) · Mobile (Android · iOS) · Browser Extensions (Chromium · Firefox)**
+**Mobile-First (Native Android · Native iOS) · Shared Rust Core (`crates/mobile` & `crates/engine`) · Inherited Desktop & Extensions**
 
 </div>
+
+> [!IMPORTANT]
+> **Upstream Attribution & Modification Notice (GNU GPL v3.0 §4 & §5):**  
+> This repository (**Hwai-technology/download-manager-android**) is an **independent, mobile-focused derivative work (fork)** developed and maintained by **[Hwai Technology](https://github.com/Hwai-technology)**.  
+> It is derived from **[Mister Download Manager (`anefzaoui/misterdownloadmanager`)](https://github.com/anefzaoui/misterdownloadmanager) v0.5.2**, originally created by **Ahmed Nefzaoui** (`Copyright (c) 2026 Ahmed Nefzaoui`), and was substantially modified and extended in **November–December 2026** by Hwai Technology to deliver 100% native Android & iOS applications, a dedicated Rust mobile FFI engine (`crates/mobile`), playlist download management, video metadata extraction, and a built-in internet speed test.  
+> This fork is **not affiliated with, endorsed by, or officially signed by** the upstream author. In full compliance with the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**, the entire codebase remains free and open-source under [LICENSE](LICENSE). See [ATTRIBUTION.md](ATTRIBUTION.md) for complete provenance and third-party notices.
 
 ---
 
 ## Overview
 
-**Mister Download Manager (MDM)** is an ultra-fast, modern download manager engineered for multi-connection acceleration, dynamic file segmentation, and resilient resume recovery. 
+**MDM Mobile (Hwai Edition)** brings the high-speed, multi-connection **Rust download engine** pioneered by upstream **Mister Download Manager** to mobile devices through **100% native frontends** and a dedicated mobile feature suite engineered by **Hwai Technology**:
 
-Built as a unified monorepo, MDM pairs a shared, memory-safe **Rust download engine core** directly with **100% native frontends** for each platform (Android with Kotlin & Jetpack Compose, iOS with Swift & SwiftUI, and Desktop with Rust & `egui`). This zero-compromise architecture guarantees top-tier performance, minimal memory footprints, and authentic platform UX without the overhead of hybrid runtimes (React Native, Electron, or Flutter).
+- **Original Mobile Engineering by Hwai Technology:** Instead of wrapping a desktop GUI on mobile, Hwai Technology built a dedicated Rust FFI bridge (`crates/mobile`), a 100% native **Android** app (**Kotlin & Jetpack Compose**), a 100% native **iOS** app (**Swift & SwiftUI**), and brand-new capabilities not present in the upstream v0.5.2 release — including **Playlist Download Management**, **Video Metadata Extraction**, and a **High-Precision Internet Speed Test**.
+- **Inherited Upstream Foundation (`anefzaoui/misterdownloadmanager` v0.5.2):** Built directly on Ahmed Nefzaoui's clean-room Rust download acceleration engine (`crates/engine` — containing no code from IDM or proprietary download managers), along with the inherited desktop workspace (`crates/app`, `crates/torrent`, `crates/cli`, `extension/`).
 
 ---
 
 ## Table of Contents
 
-1. [Features & Capabilities](#features--capabilities)
-2. [Platform & Feature Support Matrix](#platform--feature-support-matrix)
-3. [Brand Identity & Color Palette](#brand-identity--color-palette)
-4. [Build Variants & Output Artifacts](#build-variants--output-artifacts)
-5. [Release Workflow & Checksum Verification](#release-workflow--checksum-verification)
-6. [Repository Structure](#repository-structure)
-7. [System Architecture & Data Flow](#system-architecture--data-flow)
-8. [Build & Local Development Setup](#build--local-development-setup)
-   - [Local Android APK Build](#local-android-apk-build)
+1. [What's New in This Mobile Edition (Hwai Technology)](#whats-new-in-this-mobile-edition-hwai-technology)
+2. [Inherited Upstream Core Capabilities](#inherited-upstream-core-capabilities)
+3. [Platform & Feature Support Matrix](#platform--feature-support-matrix)
+4. [Brand Identity & Color Palette](#brand-identity--color-palette)
+5. [Build Variants & Output Artifacts](#build-variants--output-artifacts)
+6. [Release Signing & Distribution Compliance](#release-signing--distribution-compliance)
+7. [Repository Structure](#repository-structure)
+8. [System Architecture & Data Flow](#system-architecture--data-flow)
+9. [Build & Local Development Setup](#build--local-development-setup)
+   - [Local Android APK & AAB Build](#local-android-apk--aab-build)
    - [Docker Build Pipeline](#docker-build-pipeline)
    - [Desktop App Build](#desktop-app-build)
    - [iOS Setup](#ios-setup)
-9. [Contributing & Code Standards](#contributing--code-standards)
-10. [Download Lifecycle State Machine](#download-lifecycle-state-machine)
-11. [Troubleshooting](#troubleshooting)
-12. [Contributors & Core Team](#contributors--core-team)
-13. [Attribution & License](#attribution--license)
+10. [Contributing & Code Standards](#contributing--code-standards)
+11. [Download Lifecycle State Machine](#download-lifecycle-state-machine)
+12. [Troubleshooting](#troubleshooting)
+13. [Maintainers, Upstream Credit & License](#maintainers-upstream-credit--license)
 
 ---
 
-## Features & Capabilities
+## What's New in This Mobile Edition (Hwai Technology)
 
-- **Dynamic File Segmentation:** Real-time stream splitting with concurrent connection pooling across all available bandwidth.
-- **Resilient Resume & Checkpoint Persistence:** Transfer checkpoints and HTTP resume validators (ETags, Last-Modified) persist atomic state metadata to `<filename>.mdm.json`.
-- **Zero-Copy Native FFI Bridge:** Dual foreign-function interfaces (JNI for Android, C-ABI for iOS) guarantee maximum transfer throughput with zero pointer hazards.
-- **Android Foreground Service (`dataSync`):** Persistent, battery-conscious background execution with active notification channels complying with Android 14+ background execution policies.
-- **BitTorrent Engine (Desktop):** Built-in torrent client engine (`crates/torrent`) powered by an optimized `librqbit` implementation with per-torrent rate limits.
-- **Browser Integration:** Native messaging hosts and browser extensions for Chrome, Firefox, Edge, Brave, Opera, and Vivaldi.
-- **Clean Room Engineering:** 100% original codebase written from scratch under the GNU General Public License v3.0.
+All capabilities below were newly designed and engineered by **Hwai Technology** on top of the upstream `mdm-engine` core:
+
+- **Playlist Download Management (`crates/mobile/src/playlist.rs`, Android & iOS):** Full end-to-end playlist discovery, queue orchestration, per-item progress tracking, pause/resume, failed-item retry, ETA/speed telemetry, and M3U/M3U8 & playlist URL handling across Rust, Kotlin, and Swift.
+- **Built-in High-Precision Internet Speed Test (Android & iOS):** Real-time Ping, Jitter, Download, and Upload measurement with native speedometer gauge UI and both **Mbps** and **MB/s (MBps)** reporting.
+- **Video Metadata Extraction (`crates/mobile/src/metadata.rs`, Android & iOS):** Native metadata extraction pipeline exposing titles, streams, and media details directly to mobile frontends.
+- **Zero-Copy Rust Mobile Bridge (`crates/mobile`):** Dedicated Tokio runtime, thread-safe snapshot scheduler, and dual foreign-function interfaces (**JNI** for Android `libmdm_mobile.so` and **C-ABI** for iOS `mdm_mobile.h`).
+- **100% Native Android Frontend (`android/`):** Built from scratch in **Kotlin & Jetpack Compose** with Material 3, Android 14+ Foreground Service (`dataSync`), live progress notifications, clipboard link detection, Sharesheet (`ACTION_SEND` / `ACTION_VIEW`), open-folder navigation, and **English & Arabic (RTL)** localization.
+- **100% Native iOS Frontend (`ios/`):** Built in **Swift & SwiftUI** with 1-to-1 screen parity with Android, native Share Extension, and Xcode asset catalog.
+- **Containerized Mobile Build Pipeline:** Multi-stage Docker Compose pipeline (`Dockerfile.mobile`, `compose.yaml`) and automated APK/AAB build scripts (`npm run build:libs`, `npm run apk`, `npm run bundle`).
+
+---
+
+## Inherited Upstream Core Capabilities
+
+Inherited from **[anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) (v0.5.2, Copyright © 2026 Ahmed Nefzaoui)**:
+
+- **Dynamic Multi-Connection File Segmentation:** Concurrent HTTP/HTTPS stream splitting across available bandwidth.
+- **Resilient Resume & Checkpoint Persistence:** Atomic state persistence and HTTP resume validators (`ETag`, `Last-Modified`) stored in `<filename>.mdm.json`.
+- **Clean-Room Rust Core (`crates/engine`):** Memory-safe Rust download engine written without reverse-engineering or copying code from IDM or proprietary managers.
+- **BitTorrent Engine (Desktop):** Built-in torrent client (`crates/torrent`) powered by `librqbit` with rate limits.
+- **Desktop App & Browser Extensions:** Native `egui` desktop workspace (`crates/app`), CLI (`crates/cli`), native messaging host (`crates/nmhost`), and Chromium/Firefox extensions (`extension/`).
 
 ---
 
 ## Platform & Feature Support Matrix
 
-| Capability / Platform | Android Native (`android/`) | iOS Native (`ios/`) | Desktop (`crates/app`) | Core Engine (`crates/engine`) |
+| Capability / Platform | Android Native (`android/`) | iOS Native (`ios/`) | Desktop (`crates/app`, Upstream) | Rust Core (`crates/mobile` + `crates/engine`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Multi-Connection HTTP/S** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** |
-| **Dynamic Segmentation** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** |
-| **Atomic Resume (`.mdm.json`)**| **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** |
+| **Multi-Connection HTTP/S** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
+| **Dynamic Segmentation** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
+| **Atomic Resume (`.mdm.json`)** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** (`mdm-engine`) |
+| **Playlist Download Manager** *(New)* | **VERIFIED** | **VERIFIED** | Upstream Desktop Workflow | **VERIFIED** (`crates/mobile/src/playlist.rs`) |
+| **Video Metadata Extraction** *(New)* | **VERIFIED** | **VERIFIED** | Upstream Helpers | **VERIFIED** (`crates/mobile/src/metadata.rs`) |
+| **Built-in Speed Test (Mbps / MBps)** *(New)* | **VERIFIED** | **VERIFIED** | N/A | Native Mobile Engine |
 | **Queue Scheduling & Limits** | **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** |
-| **Speed Calculation & Telemetry**| **VERIFIED** | **VERIFIED** | **VERIFIED** | **VERIFIED** |
 | **Background Execution** | **Foreground Service** (`dataSync`) | **BGTaskScheduler** | System Tray / Background | Dedicated Tokio Runtime |
 | **Progress Notifications** | **VERIFIED** (Live Speed & %) | **VERIFIED** (Native Actions & Alerts) | Native OS Notifications | Engine Event Stream |
 | **Clipboard Link Detection** | **VERIFIED** (Live Auto-Detect & Actions) | **VERIFIED** (Native Paste & Alerts) | Supported via Tray / Grabber | N/A |
-| **Sharesheet / Extension** | **VERIFIED** (`ACTION_SEND` / `VIEW`) | **VERIFIED** (Share Extension) | N/A | N/A |
-| **User Interface** | Kotlin / Jetpack Compose | Swift / SwiftUI | Rust / `egui` | Headless Core / API |
+| **Sharesheet / Share Extension** | **VERIFIED** (`ACTION_SEND` / `VIEW`) | **VERIFIED** (Share Extension) | N/A | N/A |
+| **Localization** | **VERIFIED** (English & Arabic RTL) | **VERIFIED** (English & Arabic) | 87 Languages (Upstream `i18n/`) | N/A |
+| **User Interface** | Kotlin / Jetpack Compose | Swift / SwiftUI | Rust / `egui` | Headless Core / FFI |
 | **BitTorrent Client** | Planned | Planned | **VERIFIED** | `crates/torrent` |
-| **Browser Extension Integration**| Unsupported (Mobile) | Unsupported (Mobile) | **VERIFIED** | Native Host (`crates/nmhost`)|
+| **Browser Extension Integration** | Unsupported (Mobile) | Unsupported (Mobile) | **VERIFIED** | Native Host (`crates/nmhost`) |
 
 ---
 
 ## Brand Identity & Color Palette
 
-The application's visual styling reflects the official mascot artwork (The Globe Gentleman with high-speed orbit arrow). All frontends adhere to these unified tokens and gradients:
+The mobile frontends adhere to the calibrated Light/Dark high-contrast design tokens (eliminating purplish tint and standardizing on Brand Blue, True Emerald, and Neutral Slate):
 
-### Official Brand Colors
+### Mobile Edition Color Tokens
 | Color Role | Name | Hex Code | Android Theme Token | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary Action** | Electric Blue | `#2563EB` / `#3B82F6` | `LightPrimary` / `DarkPrimary` | Primary buttons, active tabs, header highlights |
-| **Active Transfer** | Vivid Emerald | `#10B981` / `#22C55E` | `StateDownloading` | Speed indicators, active progress bars, success markers |
-| **Speed Accent** | Cyan Stream | `#06B6D4` / `#0284C7` | `DarkAccentCyan` / `LightAccentCyan` | Network throughput monitors, active connection segments |
-| **Secondary Chip** | Royal Indigo | `#6366F1` / `#4F46E5` | `DarkSecondary` / `LightSecondary` | Metadata tags, filter chips, secondary badges |
-| **Surface Dark** | Midnight Slate | `#0A0F1D` / `#131B2E` | `DarkBackground` / `DarkSurface` | Clean dark mode backgrounds and elevated card surfaces |
-
-### Official Dynamic Gradients
-- **Download Acceleration Gradient:** `linear-gradient(135deg, #10B981 0%, #06B6D4 100%)`  
-  *Applied to live progress bars and active transfer speeds.*
-- **Orbit Stream Gradient:** `linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)`  
-  *Applied to connection metrics, charts, and header accents.*
-- **Gentleman's Dark Surface:** `linear-gradient(180deg, #1B253D 0%, #0A0F1D 100%)`  
-  *Applied to bottom sheets, modal headers, and drawer backgrounds.*
+| **Primary Action** | Brand Blue | `#1F63D6` / `#3B82F6` | `LightPrimary` / `DarkPrimary` | Primary buttons, active tabs, header highlights |
+| **Active Transfer** | True Emerald | `#22C55E` / `#10B981` | `StateDownloading` | Speed indicators, active progress bars, success markers |
+| **Speed Accent** | Cyan Stream | `#06B6D4` / `#0284C7` | `DarkAccentCyan` / `LightAccentCyan` | Network throughput monitors, speed test gauges, segments |
+| **Surface Light** | Neutral Snow | `#F8FAFC` / `#FFFFFF` | `LightBackground` / `LightSurface` | High-contrast daylight cards and surfaces |
+| **Surface Dark** | Neutral Slate | `#0B1120` / `#131C2E` | `DarkBackground` / `DarkSurface` | Clean dark mode backgrounds and elevated card surfaces |
 
 ### Semantic Download States
-- 🟢 **Downloading:** Emerald Green (`#10B981`)
-- 🔵 **Done (Complete):** Solid Blue (`#3B82F6`)
+- 🟢 **Downloading:** True Emerald (`#22C55E`)
+- 🔵 **Done (Complete):** Brand Blue (`#1F63D6`)
 - 🟡 **Paused:** Warning Amber (`#F59E0B`)
 - 🔴 **Failed:** Coral Red (`#EF4444`)
-- 🟣 **Probing (Connecting):** Deep Violet (`#8B5CF6`)
-- ⚪ **Waiting (Queued):** Slate Gray (`#64748B`)
+- 🟣 **Probing (Connecting):** Violet (`#8B5CF6`)
+- ⚪ **Waiting (Queued):** Neutral Slate (`#64748B`)
 
 *For full guidelines, see the [Design Tokens Specification](.agents/rules/DESIGN_TOKENS_AND_PALETTE.md).*
 
@@ -115,72 +133,53 @@ The application's visual styling reflects the official mascot artwork (The Globe
 
 ## Build Variants & Output Artifacts
 
-MDM provides production-ready artifacts tailored for mobile, desktop, and web platforms:
-
-### 1. Android Artifacts (`android/`)
+### 1. Android Artifacts (`android/`, `applicationId = "com.hwaitechnology.mdm"`)
 | Build Variant | Output File | Target Audience & Purpose |
 | :--- | :--- | :--- |
-| **Debug APK** | `app-debug.apk` | Rapid local testing, contains debug logging and full symbol tables. |
-| **Release APK** | `app-release-unsigned.apk` | Standalone direct install APK for sideloading and GitHub Releases. |
-| **Release AAB** | `app-release.aab` | Google Play App Bundle with dynamic feature delivery and ABI splits. |
-| **Native Shared Libs** | `libmdm_mobile.so` | Compiled JNI binaries for `arm64-v8a` (64-bit ARM) and `x86_64` (Emulators/x86). |
+| **Debug APK** | `app-debug.apk` | Local testing with debug logging and symbol tables. |
+| **Release APK** | `app-release-unsigned.apk` / signed `.apk` | Direct sideloading and GitHub Releases distribution. |
+| **Release AAB** | `app-release.aab` | Google Play App Bundle with ABI splits. |
+| **Native Shared Libs** | `libmdm_mobile.so` | Compiled Rust JNI binaries for `arm64-v8a` and `x86_64`. |
 
-### 2. Desktop Artifacts (`crates/app`)
+### 2. Inherited Desktop Artifacts (`crates/app`)
 | Platform | Distribution Format | Description |
 | :--- | :--- | :--- |
 | **Windows** | Inno Setup Installer (`.exe`) & Portable (`.zip`) | Self-contained executable with system tray & shell registration. |
-| **Linux** | AppImage, `.deb`, `.rpm`, `.tar.gz` | Universal desktop packages compiled against glibc 2.35+. |
-| **macOS** | Universal Disk Image (`.dmg`) | Bundled for Apple Silicon (`aarch64`) and Intel (`x86_64`). |
+| **Linux** | AppImage, `.deb`, `.rpm`, `.tar.gz` | Universal desktop packages. |
+| **macOS** | Disk Image (`.dmg`) | Apple Silicon (`aarch64`) and Intel (`x86_64`). |
 
 ### 3. Browser Extensions (`extension/`)
 | Browser Engine | Package Format | Distribution Channel |
 | :--- | :--- | :--- |
 | **Chromium** | `MisterDownloadManager-<v>-extension-chromium.zip` | Chrome, Edge, Brave, Opera, Vivaldi |
-| **Firefox** | `MisterDownloadManager-<v>-extension-firefox.xpi` | Mozilla Add-ons (AMO) & manual sideload |
+| **Firefox** | `MisterDownloadManager-<v>-extension-firefox.xpi` | Mozilla Add-ons & manual sideload |
 
 ---
 
-## Release Workflow & Checksum Verification
+## Release Signing & Distribution Compliance
 
-### Automated GitHub Release Process
-Releases are triggered automatically whenever a version tag matching `vX.Y.Z` is pushed to GitHub:
+### Android Release Signing (Hwai Technology)
+Release builds published from this repository are signed exclusively with **Hwai Technology's own Android signing keystore** — never with upstream's GPG release key. Provide signing credentials via environment variables (never commit keystores or secrets to Git):
 
 ```bash
-git tag v0.5.2
-git push origin v0.5.2
+export KEYSTORE_FILE=/path/to/hwai-release.keystore
+export KEYSTORE_PASSWORD="your-keystore-password"
+export KEY_ALIAS="mdm-mobile"
+export KEY_PASSWORD="your-key-password"
 ```
 
-The automated CI/CD workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)) performs:
-1. Workspace version consistency check against `Cargo.toml`.
-2. Cross-platform compilation for Windows, Linux, macOS, Android, and Browser Extensions.
-3. Collection of all binaries into the unified distribution directory.
-4. Computation of cryptographic checksums (`SHA256SUMS.txt`).
-5. GPG detached signing of checksums using the official MDM release key (`5826D399249DE856EA087D802E293C28E8A69D74`).
-6. Automatic creation of the GitHub Release with generated changelog notes.
-
-### Cryptographic Verification of Downloads
-Verify any release binary using the detached signature and SHA-256 table:
+### Artifact Checksum Verification
+Verify downloaded release artifacts from [Hwai-technology/download-manager-android Releases](https://github.com/Hwai-technology/download-manager-android/releases) against the release `SHA256SUMS.txt`:
 
 ```bash
-# 1. Import the official public release key
-gpg --import crates/tools/keys/mdm-release.asc
-
-# 2. Verify the checksum table signature
-gpg --verify SHA256SUMS.txt.sig SHA256SUMS.txt
-
-# 3. Verify downloaded artifact integrity
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-### Android Release Signing Configuration
-To sign release APKs or AAB bundles, provide signing keys via environment variables or mounting:
-
-```bash
-export KEYSTORE_FILE=/path/to/release.keystore
-export KEYSTORE_PASSWORD="your-keystore-password"
-export KEY_ALIAS="mdm"
-export KEY_PASSWORD="your-key-password"
-```
+### GPLv3 & App Store Distribution Checklist
+- **Distinct Application ID:** Android uses `applicationId = "com.hwaitechnology.mdm"` to avoid package collisions or impersonation conflicts with upstream's desktop/Android builds.
+- **Corresponding Source (GPLv3 §6):** Every binary release (APK / AAB) corresponds directly to the public source code in [`Hwai-technology/download-manager-android`](https://github.com/Hwai-technology/download-manager-android), linked directly from the in-app **Settings → About** screen.
+- **In-App Legal Notices (GPLv3 §5d):** Both Android and iOS apps display the dual copyright notice, modification notice, no-warranty disclaimer, full GPLv3 license text, and links to both this fork and the upstream repository.
+- **Third-Party Store Policies:** When publishing to Google Play or Apple App Store, ensure store builds comply with platform-specific restricted content policies (for example, Google Play policies regarding YouTube media downloading).
 
 ---
 
@@ -188,28 +187,30 @@ export KEY_PASSWORD="your-key-password"
 
 ```
 download-manager-android/
-├── Cargo.toml                         # Root Cargo workspace manifest
-├── package.json                       # Developer task scripts (npm run apk, etc.)
+├── Cargo.toml                         # Root Cargo workspace manifest (GPL-3.0-or-later)
+├── LICENSE                            # GNU General Public License v3.0 (verbatim)
+├── ATTRIBUTION.md                     # Provenance, dual copyright & third-party notices
+├── CHANGELOG.md                       # Release & fork change history
+├── package.json                       # Developer task scripts (npm run apk, bundle, build:libs)
 ├── compose.yaml                       # Multi-stage Docker build pipeline
-├── Dockerfile.mobile                  # Multi-stage container definition
-├── .gitignore                         # Comprehensive ignore file
-├── .dockerignore                      # Minimal Docker context ignore
-├── CONTRIBUTING.md                    # Official contribution guide & workflow
+├── Dockerfile.mobile                  # Multi-stage mobile container definition
+├── CONTRIBUTING.md                    # Contribution guide & workflow
 ├── crates/
-│   ├── engine/                        # Core download engine (mdm-engine)
-│   ├── mobile/                        # Mobile FFI bridge & snapshot scheduler (mdm-mobile)
-│   ├── app/                           # Native desktop application (egui / winit)
-│   ├── cli/                           # Command line interface client
-│   ├── labserver/                     # Local test server with fault-injection
-│   ├── nmhost/                        # Native messaging host for browsers
-│   └── torrent/                       # BitTorrent client engine (librqbit)
-├── android/                           # Native Android application (Kotlin / Compose)
-│   ├── app/                           # App module (Presentation, Domain, Data, Services)
-│   │   └── src/main/jniLibs/          # Precompiled libmdm_mobile.so binaries
+│   ├── mobile/                        # [Hwai Tech] Mobile FFI bridge, playlist & video metadata
+│   │   └── src/                       # lib.rs, ffi.rs, playlist.rs, metadata.rs
+│   ├── engine/                        # [Upstream Core] Multi-connection download engine
+│   ├── app/                           # [Upstream] Native desktop application (egui / winit)
+│   ├── cli/                           # [Upstream] Command line interface client
+│   ├── labserver/                     # [Upstream] Local test server with fault-injection
+│   ├── nmhost/                        # [Upstream] Native messaging host for browsers
+│   └── torrent/                       # [Upstream] BitTorrent client engine (librqbit)
+├── android/                           # [Hwai Tech] Native Android app (Kotlin / Jetpack Compose)
+│   ├── app/                           # Presentation, Domain, Data, Services, EN/AR resources
+│   │   └── src/main/jniLibs/          # Compiled libmdm_mobile.so (arm64-v8a, x86_64)
 │   └── gradlew                        # Gradle build wrapper
-├── ios/                               # Native iOS application (Swift / SwiftUI)
-│   └── MisterDownloadManager/         # Presentation, ViewModels, C-ABI FFI wrapper
-├── extension/                         # Browser extensions (Chrome / Firefox)
+├── ios/                               # [Hwai Tech] Native iOS app (Swift / SwiftUI)
+│   └── MisterDownloadManager/         # Views, ViewModels, Share Extension, C-ABI FFI wrapper
+├── extension/                         # [Upstream] Browser extensions (Chrome / Firefox)
 ├── tools/                             # Automation, packaging, and build scripts
 └── docs/                              # Technical guides and architecture specs
 ```
@@ -221,30 +222,30 @@ download-manager-android/
 ```mermaid
 flowchart TD
     subgraph RustWorkspace["Rust Shared Core Workspace"]
-        Engine["mdm-engine\n(Segmentation, Sockets, Checkpoints)"]
-        MobileCore["mdm-mobile\n(Queue Scheduler & Snapshots)"]
+        Engine["mdm-engine (Upstream Core)\n(Segmentation, Sockets, Checkpoints)"]
+        MobileCore["mdm-mobile (Hwai Technology)\n(FFI Bridge, Playlists, Video Metadata, Scheduler)"]
         Engine --> MobileCore
-        DesktopApp["mdm-app\n(Desktop egui GUI)"]
+        DesktopApp["mdm-app (Upstream Desktop)\n(egui GUI)"]
         Engine --> DesktopApp
     end
 
-    subgraph AndroidPlatform["Android Native (Kotlin)"]
+    subgraph AndroidPlatform["Android Native (Kotlin / Jetpack Compose)"]
         JNI["MdmNativeBridge\n(JNI Wrapper)"]
         AndroidRepo["DownloadRepositoryImpl"]
         AndroidService["DownloadForegroundService\n(Ongoing Notification)"]
-        AndroidUI["Compose UI & ViewModels"]
-        
+        AndroidUI["Compose UI\n(Downloads, Playlists, Speed Test, Settings)"]
+
         JNI --> AndroidRepo
         AndroidRepo --> AndroidUI
         AndroidService --> JNI
     end
 
-    subgraph IOSPlatform["iOS Native (Swift)"]
+    subgraph IOSPlatform["iOS Native (Swift / SwiftUI)"]
         CABI["MdmMobileFFI\n(Swift C-ABI Wrapper)"]
         IOSRepo["DownloadRepositoryImpl"]
         BGManager["BackgroundExecutionManager\n(BGTaskScheduler)"]
-        IOSUI["SwiftUI & ViewModels"]
-        
+        IOSUI["SwiftUI Views\n(Downloads, Playlists, Speed Test, Settings)"]
+
         CABI --> IOSRepo
         IOSRepo --> IOSUI
         BGManager --> CABI
@@ -258,8 +259,8 @@ flowchart TD
 
 ## Build & Local Development Setup
 
-### Local Android APK Build
-The Android application can be compiled directly on any Linux/macOS machine equipped with standard Android development tools:
+### Local Android APK & AAB Build
+The Android application can be compiled directly on Linux or macOS with standard Android development tools:
 
 1. **Configure Environment Variables:**
    ```bash
@@ -280,10 +281,13 @@ The Android application can be compiled directly on any Linux/macOS machine equi
    # or: bash tools/build-android-libs.sh
    ```
 
-4. **Build Android Debug APK:**
+4. **Build Android Debug APK or Release AAB:**
    ```bash
    npm run apk
-   # Output located at: android/app/build/outputs/apk/debug/app-debug.apk
+   # Output: android/app/build/outputs/apk/debug/app-debug.apk
+
+   npm run bundle
+   # Output: android/app/build/outputs/bundle/release/app-release.aab
    ```
 
 5. **Install on Connected Device / Emulator:**
@@ -294,7 +298,7 @@ The Android application can be compiled directly on any Linux/macOS machine equi
 ---
 
 ### Docker Build Pipeline
-If you prefer building without configuring Android SDK/NDK dependencies on your host machine, utilize the Docker Compose pipeline:
+Build without configuring Android SDK/NDK on your host machine:
 
 ```bash
 # Build complete pipeline and export artifacts to ./build-output/
@@ -315,13 +319,10 @@ docker compose up --build android-app
 ---
 
 ### Desktop App Build
-Compile and run the native desktop application on Windows, Linux, or macOS:
+Compile and run the inherited native desktop application on Windows, Linux, or macOS:
 
 ```bash
-# Check code compatibility
 cargo check -p mdm-app
-
-# Build and launch desktop app
 cargo run -p mdm-app
 ```
 
@@ -342,8 +343,6 @@ cargo run -p mdm-app
 We welcome community contributions! Please review our [**CONTRIBUTING.md**](CONTRIBUTING.md) guide before submitting a pull request.
 
 ### Pre-PR Verification Suite
-Before opening a Pull Request, ensure that all automated checks pass locally:
-
 ```bash
 # 1. Format verification
 cargo fmt --all --check
@@ -374,18 +373,18 @@ stateDiagram-v2
     Downloading --> Verifying : Data Transferred
     Verifying --> Completing : Checksum Matches
     Completing --> Done : Part File Renamed to Final File
-    
+
     Downloading --> Paused : pause_download()
     Probing --> Paused : pause_download()
     Paused --> Waiting : resume_download()
-    
+
     Downloading --> Failed : Network / IO Error
     Probing --> Failed : 4xx / 5xx / DNS Error
-    
+
     Downloading --> Cancelled : cancel_download()
     Waiting --> Cancelled : cancel_download()
     Paused --> Cancelled : cancel_download()
-    
+
     Done --> [*] : remove_download()
     Failed --> [*] : remove_download()
     Cancelled --> [*] : remove_download()
@@ -400,26 +399,32 @@ stateDiagram-v2
 2. **Missing Android Targets in Rust:**  
    Execute `rustup target add aarch64-linux-android x86_64-linux-android`.
 3. **Android Studio SDK Path:**  
-   If Android Studio complains about missing SDK, set `sdk.dir` in `android/local.properties` (note: `local.properties` is safely ignored by Git).
+   Set `sdk.dir` in `android/local.properties` (ignored by Git).
 
 ---
 
-## Contributors & Core Team
+## Maintainers, Upstream Credit & License
 
-We express deep gratitude to everyone driving the engineering, mobile porting, and security audits of Mister Download Manager:
+### Mobile Edition Maintainers & Engineering Team (Hwai Technology)
 
-| Contributor | Role & Contributions | Profile |
+| Contributor | Role & Original Contributions | Profile |
 | :--- | :--- | :--- |
-| **Hwai Technology** | Project Organization & Ecosystem Lead | [@Hwai-technology](https://github.com/Hwai-technology) |
-| **Eng. Ahmet Asaad Hammoud** | Chief Software Architect & Lead Engineer (System Architecture, Rust Core Engine, Android Architecture, CI/CD, Security Hardening) | [@Eng-Ahmet](https://github.com/Eng-Ahmet) |
-| **Eng. Maya** | Core Logic Engineer & QA Specialist (Business Logic Implementation, Feature Workflows & Cross-platform Verification) | [@Eng-Maya](https://github.com/Eng-Maya) |
+| **Hwai Technology** | Mobile Edition Organization, Distribution & Ecosystem Lead | [@Hwai-technology](https://github.com/Hwai-technology) |
+| **Eng. Ahmet Asaad Hammoud** | Chief Software Architect & Lead Engineer — Native Android & iOS Architecture, `crates/mobile` FFI Core, Playlist & Video Metadata Systems, Speed Test, CI/CD & Security Hardening | [@Eng-Ahmet](https://github.com/Eng-Ahmet) |
+| **Eng. Maya** | Core Logic Engineer & QA Specialist — Business Logic Implementation, Feature Workflows & Cross-Platform Verification | [@Eng-Maya](https://github.com/Eng-Maya) |
+
+### Upstream Project & Original Author
+
+| Author | Original Project & Contributions | Profile |
+| :--- | :--- | :--- |
+| **Ahmed Nefzaoui** | Original Creator & Maintainer of **Mister Download Manager** (`anefzaoui/misterdownloadmanager` — Core Rust Engine `crates/engine`, Desktop App `crates/app`, BitTorrent & Browser Extensions) | [@anefzaoui](https://github.com/anefzaoui) |
 
 *Want to contribute? Check out our [Contribution Guidelines](CONTRIBUTING.md) to get started!*
 
----
+### Copyright, Attribution & License
 
-## Attribution & License
-
-- **Repository:** [Hwai-technology/download-manager-android](https://github.com/Hwai-technology/download-manager-android)
-- **License:** [GNU General Public License v3.0 or later (GPL-3.0-or-later)](LICENSE)
+- **Upstream Core Engine & Desktop Foundation:** `Copyright (c) 2026 Ahmed Nefzaoui` — [anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) (derived from `v0.5.2`)
+- **Mobile Architecture, Native Android/iOS Frontends & Extended Features:** `Copyright (c) 2026 Hwai Technology` (Eng. Ahmet Asaad Hammoud, Eng. Maya) — [Hwai-technology/download-manager-android](https://github.com/Hwai-technology/download-manager-android)
+- **License:** [GNU General Public License v3.0 or later (`GPL-3.0-or-later`)](LICENSE)
+- **Third-Party & Asset Notices:** [ATTRIBUTION.md](ATTRIBUTION.md)
 - **Technical Reference:** [Mobile Architecture Specification](docs/MOBILE_ARCHITECTURE.md)

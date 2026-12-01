@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Mister Download Manager</string>
+    <string name="app_name">MDM Mobile</string>
     <string name="nav_dashboard">الرئيسية</string>
     <string name="nav_downloads">التنزيلات</string>
     <string name="nav_settings">الإعدادات</string>
@@ -102,12 +102,14 @@
     <string name="settings_notif_desc">تنبيه عند اكتمال أو تعثر التنزيلات</string>
     <string name="settings_clipboard_detection_title">التعرف على الروابط المنسوخة</string>
     <string name="settings_clipboard_detection_desc">اقتراح التنزيل تلقائياً عند نسخ رابط قابل للتحميل</string>
-    <string name="settings_section_about">حول التطبيق</string>
-    <string name="settings_app_version">الإصدار %1$s (المحرك: Rust v%2$s)</string>
-    <string name="settings_license">الرخصة مفتوحة المصدر (GPLv3)</string>
-    <string name="settings_license_desc">رخصة جنو العمومية الإصدار 3.0 (انقر للعرض)</string>
-    <string name="settings_github_repo">مستودع المشروع على GitHub</string>
+    <string name="settings_section_about">حول التطبيق والحقوق</string>
+    <string name="settings_app_version">الإصدار %1$s • نسخة Hwai للموبايل (المحرك: Rust v%2$s)</string>
+    <string name="settings_license">الرخصة وإشعارات الحقوق (GPLv3+)</string>
+    <string name="settings_license_desc">رخصة جنو العمومية GPLv3+ • إشعار الحقوق والتعديل (انقر للعرض)</string>
+    <string name="settings_github_repo">الكود المصدري (Hwai Technology)</string>
     <string name="settings_github_repo_desc">https://github.com/Hwai-technology/download-manager-android</string>
+    <string name="settings_upstream_repo">المشروع الأب (النواة الأساسية)</string>
+    <string name="settings_upstream_repo_desc">مبني على anefzaoui/misterdownloadmanager v0.5.2 (أحمد نفزاوي)</string>
     <string name="settings_close">إغلاق</string>
 
     <!-- States -->

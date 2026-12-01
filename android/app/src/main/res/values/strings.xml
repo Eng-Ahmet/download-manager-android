@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Mister Download Manager</string>
+    <string name="app_name">MDM Mobile</string>
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_downloads">Downloads</string>
     <string name="nav_settings">Settings</string>
@@ -102,12 +102,14 @@
     <string name="settings_notif_desc">Alert when downloads complete or fail</string>
     <string name="settings_clipboard_detection_title">Clipboard Link Detection</string>
     <string name="settings_clipboard_detection_desc">Prompt to download when a downloadable link is copied</string>
-    <string name="settings_section_about">About</string>
-    <string name="settings_app_version">Version %1$s (Engine: Rust v%2$s)</string>
-    <string name="settings_license">Open-source License (GPLv3)</string>
-    <string name="settings_license_desc">GNU General Public License v3.0 (Tap to view)</string>
-    <string name="settings_github_repo">GitHub Repository</string>
+    <string name="settings_section_about">About &amp; Legal</string>
+    <string name="settings_app_version">Version %1$s • Hwai Mobile Edition (Engine: Rust v%2$s)</string>
+    <string name="settings_license">Open-source License &amp; Notices (GPLv3+)</string>
+    <string name="settings_license_desc">GNU GPL v3.0+ • Copyright &amp; Modification Notice (Tap to view)</string>
+    <string name="settings_github_repo">Source Code (Hwai Technology)</string>
     <string name="settings_github_repo_desc">https://github.com/Hwai-technology/download-manager-android</string>
+    <string name="settings_upstream_repo">Upstream Core Project</string>
+    <string name="settings_upstream_repo_desc">Based on anefzaoui/misterdownloadmanager v0.5.2 (Ahmed Nefzaoui)</string>
     <string name="settings_close">Close</string>
 
     <!-- States -->
