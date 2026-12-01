@@ -1,12 +1,15 @@
 package com.misterdownloadmanager.util
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileInputStream
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
@@ -126,62 +129,57 @@ object FileUtils {
             if (!queryFileName.isNullOrBlank()) {
                 val decodedQuery = URLDecoder.decode(queryFileName, StandardCharsets.UTF_8.name())
                 if (decodedQuery.isNotBlank()) {
-                    val finalName = if (decodedQuery.contains('.')) decodedQuery else "$decodedQuery.mp4"
-                    return sanitizeFileName(finalName)
+                    return sanitizeFileName(decodedQuery)
                 }
             }
 
-            // Check if it's YouTube video
-            val videoId = uri.getQueryParameter("v")
-            if (!videoId.isNullOrBlank()) {
-                return sanitizeFileName("YouTube_Video_$videoId.mp4")
+            if (decoded.isNotBlank() && decoded.contains('.')) {
+                return sanitizeFileName(decoded)
             }
-
-            val pathSegs = uri.pathSegments
-            if (!pathSegs.isNullOrEmpty() && (uri.host?.contains("youtu.be") == true)) {
-                val id = pathSegs.last()
-                if (id.isNotBlank()) {
-                    return sanitizeFileName("YouTube_Video_$id.mp4")
-                }
-            }
-
-            val candidate = if (decoded.isNotBlank()) {
-                "$decoded.mp4"
-            } else {
-                "download.bin"
-            }
-            sanitizeFileName(candidate)
+            "download.bin"
         } catch (_: Exception) {
             "download.bin"
         }
     }
 
-    fun openFileOrFolder(context: Context, filePath: String): Result<Unit> {
+    /**
+     * Checks whether a downloaded file with a video/audio extension actually contains HTML
+     * (for example, a webpage saved accidentally as .mp4) or is empty.
+     */
+    fun isLikelyHtmlDocument(file: File): Boolean {
+        if (!file.exists() || file.length() == 0L) return false
         return try {
-            val file = File(filePath)
-            if (!file.exists()) {
-                return Result.failure(IllegalStateException("File does not exist: $filePath"))
-            }
-
-            val parentDir = file.parentFile ?: file
-            val parentUri = Uri.parse(parentDir.absolutePath)
-
-            // Attempt to open the directory/folder in a File Manager application
-            val folderIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(Uri.fromFile(parentDir), "resource/folder")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-
-            if (folderIntent.resolveActivity(context.packageManager) != null) {
-                context.startActivity(folderIntent)
-                return Result.success(Unit)
-            }
-
-            // Fallback: Open file using FileProvider with its specific MIME type
-            openFile(context, filePath)
+            val buffer = ByteArray(512)
+            val bytesRead = FileInputStream(file).use { it.read(buffer) }
+            if (bytesRead <= 0) return false
+            val head = String(buffer, 0, bytesRead, StandardCharsets.UTF_8).trimStart().lowercase()
+            head.startsWith("<!doctype html") ||
+                head.startsWith("<html") ||
+                head.startsWith("<head") ||
+                head.startsWith("<?xml") && head.contains("<html")
         } catch (_: Exception) {
-            openFile(context, filePath)
+            false
         }
+    }
+
+    fun scanMediaFile(context: Context, filePath: String) {
+        try {
+            val file = File(filePath)
+            if (file.exists()) {
+                MediaScannerConnection.scanFile(
+                    context.applicationContext,
+                    arrayOf(file.absolutePath),
+                    arrayOf(getMimeType(filePath)),
+                    null
+                )
+            }
+        } catch (_: Exception) {
+            // Best-effort indexing
+        }
+    }
+
+    fun openFileOrFolder(context: Context, filePath: String): Result<Unit> {
+        return openFile(context, filePath)
     }
 
     fun openFile(context: Context, filePath: String): Result<Unit> {
@@ -189,6 +187,16 @@ object FileUtils {
             val file = File(filePath)
             if (!file.exists()) {
                 return Result.failure(IllegalStateException("File does not exist on storage: $filePath"))
+            }
+            if (file.length() == 0L) {
+                return Result.failure(IllegalStateException("Downloaded file is empty (0 bytes)."))
+            }
+            if (isVideoFile(filePath) && isLikelyHtmlDocument(file)) {
+                return Result.failure(
+                    IllegalStateException(
+                        "This file is a web page (HTML), not a playable video. Use a direct video file URL (.mp4, .mkv, .webm)."
+                    )
+                )
             }
 
             val uri: Uri = FileProvider.getUriForFile(
@@ -200,6 +208,7 @@ object FileUtils {
             val mimeType = getMimeType(filePath)
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, mimeType)
+                clipData = ClipData.newRawUri("", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -208,7 +217,6 @@ object FileUtils {
                 context.startActivity(intent)
                 Result.success(Unit)
             } else {
-                // Fallback to chooser or generic view
                 val chooser = Intent.createChooser(intent, "Open with...").apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

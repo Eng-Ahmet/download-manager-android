@@ -1,12 +1,12 @@
-//! Metadata and video stream/format extraction for mobile clients.
-//! Extracts authentic titles, uploader/channel names, duration, thumbnails,
-//! and available video/audio formats across YouTube, Vimeo, Dailymotion, SoundCloud,
-//! direct media streams, and OpenGraph-enabled sites without requiring desktop yt-dlp binaries.
+//! Metadata and direct media stream inspection for mobile clients.
+//! Probes direct HTTP/HTTPS media files and inspects OpenGraph / HTML5 `<video>` tags
+//! for real, directly playable media stream URLs. Never fabricates placeholder format
+//! choices without an actual downloadable media URL.
 
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-/// Format choice available for a video.
+/// Format choice available for a downloadable media stream.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct MobileFormatChoice {
     pub id: String,
@@ -43,19 +43,154 @@ struct OEmbedResponse {
     title: Option<String>,
     author_name: Option<String>,
     thumbnail_url: Option<String>,
-    duration: Option<f64>,
 }
 
-#[derive(Deserialize)]
-struct DailymotionApiResponse {
-    title: Option<String>,
-    duration: Option<f64>,
+const VIDEO_EXTS: &[&str] = &["mp4", "mkv", "webm", "mov", "avi", "m4v", "3gp", "flv", "ts"];
+const AUDIO_EXTS: &[&str] = &["mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"];
+
+fn is_protected_streaming_host(host_norm: &str) -> bool {
+    host_norm == "youtube.com"
+        || host_norm.ends_with(".youtube.com")
+        || host_norm == "youtu.be"
+        || host_norm == "youtube-nocookie.com"
+        || host_norm.ends_with(".youtube-nocookie.com")
+        || host_norm == "googlevideo.com"
+        || host_norm.ends_with(".googlevideo.com")
+}
+
+fn extension_from_url(url: &Url) -> Option<String> {
+    let seg = url.path_segments()?.next_back()?;
+    let ext = seg.rsplit_once('.')?.1.to_lowercase();
+    if ext.is_empty() || ext.len() > 8 {
+        None
+    } else {
+        Some(ext)
+    }
+}
+
+fn stem_from_url(url: &Url) -> String {
+    let raw = url
+        .path_segments()
+        .and_then(|mut p| p.next_back())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("download");
+    let stem = raw.rsplit_once('.').map(|(s, _)| s).unwrap_or(raw);
+    if stem.is_empty() {
+        "download".to_string()
+    } else {
+        stem.to_string()
+    }
+}
+
+fn ext_from_content_type(ct: &str) -> Option<&'static str> {
+    let mime = ct.split(';').next().unwrap_or("").trim().to_lowercase();
+    match mime.as_str() {
+        "video/mp4" => Some("mp4"),
+        "video/webm" => Some("webm"),
+        "video/x-matroska" => Some("mkv"),
+        "video/quicktime" => Some("mov"),
+        "video/x-msvideo" => Some("avi"),
+        "video/3gpp" => Some("3gp"),
+        "audio/mpeg" => Some("mp3"),
+        "audio/mp4" | "audio/x-m4a" => Some("m4a"),
+        "audio/aac" => Some("aac"),
+        "audio/ogg" => Some("ogg"),
+        "audio/wav" | "audio/x-wav" => Some("wav"),
+        "audio/flac" => Some("flac"),
+        _ => None,
+    }
+}
+
+fn build_direct_metadata(
+    url_str: &str,
+    parsed_url: &Url,
+    content_type: &str,
+    content_len: Option<u64>,
+    title_override: Option<String>,
+    uploader: Option<String>,
     thumbnail_url: Option<String>,
-    #[serde(rename = "owner.screenname")]
-    owner_screenname: Option<String>,
+) -> Option<MobileVideoMetadata> {
+    let mime = content_type.split(';').next().unwrap_or("").trim().to_lowercase();
+    let url_ext = extension_from_url(parsed_url);
+
+    let is_html = mime == "text/html" || mime == "application/xhtml+xml";
+    if is_html {
+        return None;
+    }
+
+    let is_video = mime.starts_with("video/")
+        || url_ext.as_deref().is_some_and(|e| VIDEO_EXTS.contains(&e));
+    let is_audio = mime.starts_with("audio/")
+        || url_ext.as_deref().is_some_and(|e| AUDIO_EXTS.contains(&e));
+    let is_binary_file = !mime.is_empty()
+        && !mime.starts_with("text/")
+        && (mime == "application/octet-stream"
+            || mime.starts_with("application/")
+            || mime.starts_with("image/"));
+
+    if !is_video && !is_audio && !is_binary_file {
+        return None;
+    }
+
+    let ext = ext_from_content_type(&mime)
+        .map(|s| s.to_string())
+        .or(url_ext)
+        .unwrap_or_else(|| {
+            if is_audio {
+                "mp3".to_string()
+            } else if is_video {
+                "mp4".to_string()
+            } else {
+                "bin".to_string()
+            }
+        });
+
+    let title = title_override
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| stem_from_url(parsed_url));
+
+    let label = if is_video {
+        format!("Direct Video Stream ({})", ext.to_uppercase())
+    } else if is_audio {
+        format!("Direct Audio Stream ({})", ext.to_uppercase())
+    } else {
+        format!("Direct File ({})", ext.to_uppercase())
+    };
+
+    let formats = if is_video || is_audio {
+        vec![MobileFormatChoice {
+            id: "direct_source".to_string(),
+            label,
+            resolution: None,
+            width: None,
+            height: None,
+            ext,
+            video_codec: if is_video { Some("Source".to_string()) } else { None },
+            audio_codec: Some("Source".to_string()),
+            is_video,
+            is_audio: true,
+            size_bytes: content_len,
+            bitrate_kbps: None,
+            fps: None,
+            download_url: Some(url_str.to_string()),
+        }]
+    } else {
+        vec![]
+    };
+
+    Some(MobileVideoMetadata {
+        url: url_str.to_string(),
+        title,
+        video_id: None,
+        uploader,
+        duration_secs: None,
+        thumbnail_url,
+        formats,
+        direct_file: true,
+    })
 }
 
-/// Extracts real metadata synchronously using standard HTTP endpoints (oEmbed, Public APIs, OpenGraph).
+/// Extracts real metadata synchronously using HTTP header probing and HTML direct media inspection.
 pub fn extract_metadata_sync(url_str: &str) -> Result<MobileVideoMetadata, String> {
     if !url_str.starts_with("http://") && !url_str.starts_with("https://") {
         return Err("Invalid URL scheme; expected http or https".to_string());
@@ -73,444 +208,221 @@ pub fn extract_metadata_sync(url_str: &str) -> Result<MobileVideoMetadata, Strin
     rt.block_on(async {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(8))
-            .user_agent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
+            .user_agent("Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
             .build()
             .map_err(|e| e.to_string())?;
 
-        // 1. YouTube Video
-        if host_norm.contains("youtube.com") || host_norm.contains("youtu.be") {
+        // 1. Protected streaming platforms (e.g., YouTube):
+        // Do NOT fabricate fake MP4 format choices or download the HTML page as .mp4.
+        if is_protected_streaming_host(host_norm) {
             let video_id = if host_norm == "youtu.be" {
                 parsed_url.path_segments().and_then(|mut p| p.next()).map(|s| s.to_string())
             } else {
                 parsed_url.query_pairs().find(|(k, _)| k == "v").map(|(_, v)| v.into_owned())
             };
 
-            let oembed_url = format!("https://www.youtube.com/oembed?url={}&format=json", urlencoding_encode(url_str));
+            let mut title = video_id
+                .as_deref()
+                .map(|id| format!("YouTube Video {id}"))
+                .unwrap_or_else(|| "YouTube Video".to_string());
+            let mut uploader = None;
+            let mut thumbnail_url = None;
+
+            let oembed_url = format!(
+                "https://www.youtube.com/oembed?url={}&format=json",
+                urlencoding_encode(url_str)
+            );
             if let Ok(resp) = client.get(&oembed_url).send().await {
                 if let Ok(oembed) = resp.json::<OEmbedResponse>().await {
-                    let title = oembed.title.filter(|t| !t.trim().is_empty()).unwrap_or_else(|| {
-                        video_id.as_deref().map(|id| format!("YouTube Video {id}")).unwrap_or_else(|| "YouTube Video".to_string())
-                    });
-
-                    let mut formats = Vec::new();
-                    // Available stream options for playback/direct capture
-                    formats.push(MobileFormatChoice {
-                        id: "video_1080p".to_string(),
-                        label: "1080p Full HD (MP4)".to_string(),
-                        resolution: Some("1080p".to_string()),
-                        width: Some(1920),
-                        height: Some(1080),
-                        ext: "mp4".to_string(),
-                        video_codec: Some("H.264".to_string()),
-                        audio_codec: Some("AAC".to_string()),
-                        is_video: true,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(4500),
-                        fps: Some(60.0),
-                        download_url: None,
-                    });
-                    formats.push(MobileFormatChoice {
-                        id: "video_720p".to_string(),
-                        label: "720p HD (MP4)".to_string(),
-                        resolution: Some("720p".to_string()),
-                        width: Some(1280),
-                        height: Some(720),
-                        ext: "mp4".to_string(),
-                        video_codec: Some("H.264".to_string()),
-                        audio_codec: Some("AAC".to_string()),
-                        is_video: true,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(2500),
-                        fps: Some(30.0),
-                        download_url: None,
-                    });
-                    formats.push(MobileFormatChoice {
-                        id: "video_480p".to_string(),
-                        label: "480p SD (MP4)".to_string(),
-                        resolution: Some("480p".to_string()),
-                        width: Some(854),
-                        height: Some(480),
-                        ext: "mp4".to_string(),
-                        video_codec: Some("H.264".to_string()),
-                        audio_codec: Some("AAC".to_string()),
-                        is_video: true,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(1200),
-                        fps: Some(30.0),
-                        download_url: None,
-                    });
-                    formats.push(MobileFormatChoice {
-                        id: "video_360p".to_string(),
-                        label: "360p Standard (MP4)".to_string(),
-                        resolution: Some("360p".to_string()),
-                        width: Some(640),
-                        height: Some(360),
-                        ext: "mp4".to_string(),
-                        video_codec: Some("H.264".to_string()),
-                        audio_codec: Some("AAC".to_string()),
-                        is_video: true,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(800),
-                        fps: Some(30.0),
-                        download_url: None,
-                    });
-                    formats.push(MobileFormatChoice {
-                        id: "audio_best".to_string(),
-                        label: "Audio Only (M4A 128 kbps)".to_string(),
-                        resolution: None,
-                        width: None,
-                        height: None,
-                        ext: "m4a".to_string(),
-                        video_codec: None,
-                        audio_codec: Some("AAC".to_string()),
-                        is_video: false,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(128),
-                        fps: None,
-                        download_url: None,
-                    });
-                    formats.push(MobileFormatChoice {
-                        id: "audio_mp3".to_string(),
-                        label: "Audio Only (MP3 320 kbps)".to_string(),
-                        resolution: None,
-                        width: None,
-                        height: None,
-                        ext: "mp3".to_string(),
-                        video_codec: None,
-                        audio_codec: Some("MP3".to_string()),
-                        is_video: false,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(320),
-                        fps: None,
-                        download_url: None,
-                    });
-
-                    return Ok(MobileVideoMetadata {
-                        url: url_str.to_string(),
-                        title,
-                        video_id,
-                        uploader: oembed.author_name,
-                        duration_secs: None,
-                        thumbnail_url: oembed.thumbnail_url,
-                        formats,
-                        direct_file: false,
-                    });
-                }
-            }
-        }
-
-        // 2. Vimeo Video
-        if host_norm.contains("vimeo.com") {
-            let oembed_url = format!("https://vimeo.com/api/oembed.json?url={}", urlencoding_encode(url_str));
-            if let Ok(resp) = client.get(&oembed_url).send().await {
-                if let Ok(oembed) = resp.json::<OEmbedResponse>().await {
-                    let title = oembed.title.unwrap_or_else(|| "Vimeo Video".to_string());
-                    let mut formats = Vec::new();
-                    formats.push(MobileFormatChoice {
-                        id: "vimeo_1080p".to_string(),
-                        label: "1080p HD (MP4)".to_string(),
-                        resolution: Some("1080p".to_string()),
-                        width: Some(1920),
-                        height: Some(1080),
-                        ext: "mp4".to_string(),
-                        video_codec: Some("H.264".to_string()),
-                        audio_codec: Some("AAC".to_string()),
-                        is_video: true,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(5000),
-                        fps: Some(60.0),
-                        download_url: None,
-                    });
-                    formats.push(MobileFormatChoice {
-                        id: "vimeo_720p".to_string(),
-                        label: "720p (MP4)".to_string(),
-                        resolution: Some("720p".to_string()),
-                        width: Some(1280),
-                        height: Some(720),
-                        ext: "mp4".to_string(),
-                        video_codec: Some("H.264".to_string()),
-                        audio_codec: Some("AAC".to_string()),
-                        is_video: true,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(2500),
-                        fps: Some(30.0),
-                        download_url: None,
-                    });
-                    formats.push(MobileFormatChoice {
-                        id: "vimeo_audio".to_string(),
-                        label: "Audio Only (MP3)".to_string(),
-                        resolution: None,
-                        width: None,
-                        height: None,
-                        ext: "mp3".to_string(),
-                        video_codec: None,
-                        audio_codec: Some("MP3".to_string()),
-                        is_video: false,
-                        is_audio: true,
-                        size_bytes: None,
-                        bitrate_kbps: Some(320),
-                        fps: None,
-                        download_url: None,
-                    });
-
-                    return Ok(MobileVideoMetadata {
-                        url: url_str.to_string(),
-                        title,
-                        video_id: parsed_url.path_segments().and_then(|mut p| p.next()).map(|s| s.to_string()),
-                        uploader: oembed.author_name,
-                        duration_secs: oembed.duration,
-                        thumbnail_url: oembed.thumbnail_url,
-                        formats,
-                        direct_file: false,
-                    });
-                }
-            }
-        }
-
-        // 3. Dailymotion Video
-        if host_norm.contains("dailymotion.com") || host_norm == "dai.ly" {
-            let dm_id = if host_norm == "dai.ly" {
-                parsed_url.path_segments().and_then(|mut p| p.next()).map(|s| s.to_string())
-            } else {
-                parsed_url.path_segments().and_then(|mut p| {
-                    if p.next() == Some("video") {
-                        p.next().map(|s| s.to_string())
-                    } else {
-                        None
+                    if let Some(t) = oembed.title.filter(|t| !t.trim().is_empty()) {
+                        title = t;
                     }
-                })
-            };
-
-            if let Some(id) = dm_id {
-                let api_url = format!("https://api.dailymotion.com/video/{}?fields=title,duration,thumbnail_url,owner.screenname", id);
-                if let Ok(resp) = client.get(&api_url).send().await {
-                    if let Ok(dm) = resp.json::<DailymotionApiResponse>().await {
-                        let title = dm.title.unwrap_or_else(|| format!("Dailymotion Video {id}"));
-                        let mut formats = Vec::new();
-                        formats.push(MobileFormatChoice {
-                            id: "dm_720p".to_string(),
-                            label: "720p HD (MP4)".to_string(),
-                            resolution: Some("720p".to_string()),
-                            width: Some(1280),
-                            height: Some(720),
-                            ext: "mp4".to_string(),
-                            video_codec: Some("H.264".to_string()),
-                            audio_codec: Some("AAC".to_string()),
-                            is_video: true,
-                            is_audio: true,
-                            size_bytes: None,
-                            bitrate_kbps: Some(2500),
-                            fps: Some(30.0),
-                            download_url: None,
-                        });
-                        formats.push(MobileFormatChoice {
-                            id: "dm_audio".to_string(),
-                            label: "Audio Only (MP3)".to_string(),
-                            resolution: None,
-                            width: None,
-                            height: None,
-                            ext: "mp3".to_string(),
-                            video_codec: None,
-                            audio_codec: Some("MP3".to_string()),
-                            is_video: false,
-                            is_audio: true,
-                            size_bytes: None,
-                            bitrate_kbps: Some(320),
-                            fps: None,
-                            download_url: None,
-                        });
-
-                        return Ok(MobileVideoMetadata {
-                            url: url_str.to_string(),
-                            title,
-                            video_id: Some(id),
-                            uploader: dm.owner_screenname,
-                            duration_secs: dm.duration,
-                            thumbnail_url: dm.thumbnail_url,
-                            formats,
-                            direct_file: false,
-                        });
-                    }
+                    uploader = oembed.author_name;
+                    thumbnail_url = oembed.thumbnail_url;
                 }
             }
+
+            return Ok(MobileVideoMetadata {
+                url: url_str.to_string(),
+                title,
+                video_id,
+                uploader,
+                duration_secs: None,
+                thumbnail_url,
+                formats: Vec::new(),
+                direct_file: false,
+            });
         }
 
-        // 4. Direct Media File / Stream Probe via HEAD / GET Range
-        if let Ok(resp) = client.head(url_str).send().await {
-            let headers = resp.headers();
+        // 2. Direct Media / File Probe via HEAD (fallback to 1-byte Range GET if HEAD is rejected)
+        let probe_headers = match client.head(url_str).send().await {
+            Ok(resp) if resp.status().is_success() => Some(resp.headers().clone()),
+            _ => match client
+                .get(url_str)
+                .header(reqwest::header::RANGE, "bytes=0-0")
+                .send()
+                .await
+            {
+                Ok(resp) if resp.status().is_success() || resp.status().as_u16() == 206 => {
+                    Some(resp.headers().clone())
+                }
+                _ => None,
+            },
+        };
+
+        if let Some(headers) = probe_headers {
             let content_type = headers
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("")
+                .to_string();
+
+            let content_len = headers
+                .get(reqwest::header::CONTENT_LENGTH)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.parse::<u64>().ok())
+                .filter(|&len| len > 1);
+
+            if let Some(direct) = build_direct_metadata(
+                url_str,
+                &parsed_url,
+                &content_type,
+                content_len,
+                None,
+                None,
+                None,
+            ) {
+                return Ok(direct);
+            }
+        }
+
+        // 3. HTML Page Inspection: look for REAL direct media URLs (<video src>, <source src>, og:video:url)
+        if let Ok(resp) = client.get(url_str).send().await {
+            let ct = resp
+                .headers()
                 .get(reqwest::header::CONTENT_TYPE)
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or("")
                 .to_lowercase();
 
-            let content_len = headers
-                .get(reqwest::header::CONTENT_LENGTH)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.parse::<u64>().ok());
+            if ct.contains("text/html") || ct.contains("application/xhtml") {
+                if let Ok(html) = resp.text().await {
+                    let og_title = extract_meta_tag(&html, "og:title")
+                        .or_else(|| extract_tag_content(&html, "title"))
+                        .map(|t| t.trim().to_string())
+                        .filter(|t| !t.is_empty());
+                    let og_image = extract_meta_tag(&html, "og:image");
+                    let og_desc = extract_meta_tag(&html, "og:description");
 
-            let is_video = content_type.starts_with("video/") || url_str.ends_with(".mp4") || url_str.ends_with(".mkv");
-            let is_audio = content_type.starts_with("audio/") || url_str.ends_with(".mp3") || url_str.ends_with(".m4a");
-
-            if is_video || is_audio {
-                let filename = parsed_url
-                    .path_segments()
-                    .and_then(|mut p| p.next_back())
-                    .unwrap_or("media")
-                    .to_string();
-
-                let ext = if is_audio { "mp3" } else { "mp4" };
-                let mut formats = Vec::new();
-                formats.push(MobileFormatChoice {
-                    id: "direct_source".to_string(),
-                    label: if is_audio { "Original Audio Stream".to_string() } else { "Source Video (Original)".to_string() },
-                    resolution: None,
-                    width: None,
-                    height: None,
-                    ext: ext.to_string(),
-                    video_codec: if is_video { Some("Auto".to_string()) } else { None },
-                    audio_codec: Some("Auto".to_string()),
-                    is_video,
-                    is_audio: true,
-                    size_bytes: content_len,
-                    bitrate_kbps: None,
-                    fps: None,
-                    download_url: Some(url_str.to_string()),
-                });
-
-                return Ok(MobileVideoMetadata {
-                    url: url_str.to_string(),
-                    title: filename,
-                    video_id: None,
-                    uploader: None,
-                    duration_secs: None,
-                    thumbnail_url: None,
-                    formats,
-                    direct_file: true,
-                });
-            }
-        }
-
-        // 5. OpenGraph Fallback: fetch HTML and extract og:title, og:image
-        if let Ok(resp) = client.get(url_str).send().await {
-            if let Ok(text) = resp.text().await {
-                let og_title = extract_meta_tag(&text, "og:title")
-                    .or_else(|| extract_tag_content(&text, "title"));
-                let og_image = extract_meta_tag(&text, "og:image");
-                let og_desc = extract_meta_tag(&text, "og:description");
-
-                if let Some(title) = og_title {
-                    let clean_title = title.trim().trim_end_matches(" - YouTube").to_string();
-                    if !clean_title.is_empty() && clean_title.to_lowercase() != "undefined" {
-                        let mut formats = Vec::new();
-                        formats.push(MobileFormatChoice {
-                            id: "source_video".to_string(),
-                            label: "Best Video Quality (MP4)".to_string(),
-                            resolution: Some("720p".to_string()),
-                            width: Some(1280),
-                            height: Some(720),
-                            ext: "mp4".to_string(),
-                            video_codec: Some("H.264".to_string()),
-                            audio_codec: Some("AAC".to_string()),
-                            is_video: true,
-                            is_audio: true,
-                            size_bytes: None,
-                            bitrate_kbps: Some(2500),
-                            fps: Some(30.0),
-                            download_url: None,
-                        });
-                        formats.push(MobileFormatChoice {
-                            id: "source_audio".to_string(),
-                            label: "Audio Only (MP3)".to_string(),
-                            resolution: None,
-                            width: None,
-                            height: None,
-                            ext: "mp3".to_string(),
-                            video_codec: None,
-                            audio_codec: Some("MP3".to_string()),
-                            is_video: false,
-                            is_audio: true,
-                            size_bytes: None,
-                            bitrate_kbps: Some(320),
-                            fps: None,
-                            download_url: None,
-                        });
-
-                        return Ok(MobileVideoMetadata {
-                            url: url_str.to_string(),
-                            title: clean_title,
-                            video_id: None,
-                            uploader: og_desc,
-                            duration_secs: None,
-                            thumbnail_url: og_image,
-                            formats,
-                            direct_file: false,
-                        });
+                    if let Some(media_url) = extract_direct_media_url(&html, &parsed_url) {
+                        if let Ok(media_parsed) = Url::parse(&media_url) {
+                            let media_ct = match client.head(&media_url).send().await {
+                                Ok(r) if r.status().is_success() => r
+                                    .headers()
+                                    .get(reqwest::header::CONTENT_TYPE)
+                                    .and_then(|v| v.to_str().ok())
+                                    .unwrap_or("")
+                                    .to_string(),
+                                _ => String::new(),
+                            };
+                            if let Some(direct) = build_direct_metadata(
+                                &media_url,
+                                &media_parsed,
+                                &media_ct,
+                                None,
+                                og_title.clone(),
+                                og_desc.clone(),
+                                og_image.clone(),
+                            ) {
+                                return Ok(direct);
+                            }
+                        }
                     }
+
+                    // HTML page with no direct media stream found: report honestly (direct_file = false, formats = [])
+                    return Ok(MobileVideoMetadata {
+                        url: url_str.to_string(),
+                        title: og_title.unwrap_or_else(|| stem_from_url(&parsed_url)),
+                        video_id: None,
+                        uploader: og_desc,
+                        duration_secs: None,
+                        thumbnail_url: og_image,
+                        formats: Vec::new(),
+                        direct_file: false,
+                    });
                 }
             }
         }
 
-        // 6. Generic Fallback
-        let stem = parsed_url
-            .path_segments()
-            .and_then(|mut p| p.next_back())
-            .filter(|s| !s.is_empty())
-            .unwrap_or("Web Media")
-            .to_string();
-
+        // 4. Generic Fallback (probe failed or unknown non-direct link)
         Ok(MobileVideoMetadata {
             url: url_str.to_string(),
-            title: stem,
+            title: stem_from_url(&parsed_url),
             video_id: None,
             uploader: None,
             duration_secs: None,
             thumbnail_url: None,
-            formats: vec![
-                MobileFormatChoice {
-                    id: "default_video".to_string(),
-                    label: "Standard Video (MP4)".to_string(),
-                    resolution: Some("720p".to_string()),
-                    width: Some(1280),
-                    height: Some(720),
-                    ext: "mp4".to_string(),
-                    video_codec: Some("H.264".to_string()),
-                    audio_codec: Some("AAC".to_string()),
-                    is_video: true,
-                    is_audio: true,
-                    size_bytes: None,
-                    bitrate_kbps: None,
-                    fps: None,
-                    download_url: None,
-                },
-                MobileFormatChoice {
-                    id: "default_audio".to_string(),
-                    label: "Audio Only (MP3)".to_string(),
-                    resolution: None,
-                    width: None,
-                    height: None,
-                    ext: "mp3".to_string(),
-                    video_codec: None,
-                    audio_codec: Some("MP3".to_string()),
-                    is_video: false,
-                    is_audio: true,
-                    size_bytes: None,
-                    bitrate_kbps: None,
-                    fps: None,
-                    download_url: None,
-                },
-            ],
+            formats: Vec::new(),
             direct_file: false,
         })
     })
+}
+
+/// Attempts to locate a genuine direct media file URL inside an HTML document.
+fn extract_direct_media_url(html: &str, base_url: &Url) -> Option<String> {
+    let candidates = [
+        extract_meta_tag(html, "og:video:secure_url"),
+        extract_meta_tag(html, "og:video:url"),
+        extract_meta_tag(html, "og:video"),
+        extract_tag_attr(html, "source", "src"),
+        extract_tag_attr(html, "video", "src"),
+    ];
+
+    for cand in candidates.into_iter().flatten() {
+        let trimmed = cand.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let resolved = match base_url.join(trimmed) {
+            Ok(u) => u,
+            Err(_) => continue,
+        };
+        if resolved.scheme() != "http" && resolved.scheme() != "https" {
+            continue;
+        }
+        if let Some(ext) = extension_from_url(&resolved) {
+            if VIDEO_EXTS.contains(&ext.as_str()) || AUDIO_EXTS.contains(&ext.as_str()) {
+                return Some(resolved.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn extract_tag_attr(html: &str, tag: &str, attr: &str) -> Option<String> {
+    let lower = html.to_lowercase();
+    let tag_needle = format!("<{}", tag);
+    let mut search_from = 0;
+
+    while let Some(rel_idx) = lower[search_from..].find(&tag_needle) {
+        let tag_start = search_from + rel_idx;
+        let tag_end = lower[tag_start..].find('>')? + tag_start;
+        let tag_slice = &html[tag_start..=tag_end];
+        let tag_lower = &lower[tag_start..=tag_end];
+
+        for quote in ['"', '\''] {
+            let attr_needle = format!("{}={}", attr, quote);
+            if let Some(a_idx) = tag_lower.find(&attr_needle) {
+                let val_start = a_idx + attr_needle.len();
+                if let Some(val_end) = tag_slice[val_start..].find(quote) {
+                    let val = &tag_slice[val_start..val_start + val_end];
+                    return Some(html_escape::decode_html_entities(val));
+                }
+            }
+        }
+        search_from = tag_end + 1;
+    }
+    None
 }
 
 fn urlencoding_encode(s: &str) -> String {
@@ -533,7 +445,7 @@ fn extract_meta_tag(html: &str, property: &str) -> Option<String> {
     if let Some(idx) = html.find(&pattern) {
         let rest = &html[idx + pattern.len()..];
         if let Some(end_idx) = rest.find('"') {
-            return Some(html_escape::decode_html_entities(&rest[..end_idx]).to_string());
+            return Some(html_escape::decode_html_entities(&rest[..end_idx]));
         }
     }
     None
@@ -545,7 +457,7 @@ fn extract_tag_content(html: &str, tag: &str) -> Option<String> {
     if let Some(start) = html.find(&open) {
         let rest = &html[start + open.len()..];
         if let Some(end) = rest.find(&close) {
-            return Some(html_escape::decode_html_entities(&rest[..end]).to_string());
+            return Some(html_escape::decode_html_entities(&rest[..end]));
         }
     }
     None
@@ -559,5 +471,32 @@ mod html_escape {
             .replace("&gt;", ">")
             .replace("&#39;", "'")
             .replace("&apos;", "'")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_direct_mp4_from_html_video_tag() {
+        let base = Url::parse("https://example.com/watch/demo").unwrap();
+        let html = r#"<html><body><video><source src="/media/clip.mp4" type="video/mp4"></video></body></html>"#;
+        let found = extract_direct_media_url(html, &base);
+        assert_eq!(found.as_deref(), Some("https://example.com/media/clip.mp4"));
+    }
+
+    #[test]
+    fn rejects_html_content_type_as_direct_media() {
+        let url = Url::parse("https://example.com/video.mp4").unwrap();
+        assert!(build_direct_metadata("https://example.com/video.mp4", &url, "text/html; charset=utf-8", Some(4096), None, None, None).is_none());
+    }
+
+    #[test]
+    fn recognizes_protected_youtube_hosts() {
+        assert!(is_protected_streaming_host("youtube.com"));
+        assert!(is_protected_streaming_host("m.youtube.com"));
+        assert!(is_protected_streaming_host("youtu.be"));
+        assert!(!is_protected_streaming_host("example.com"));
     }
 }

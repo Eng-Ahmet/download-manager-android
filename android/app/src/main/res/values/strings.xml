@@ -66,7 +66,8 @@
     <string name="dialog_save_location">Saving to: Download/Mister Download Manager/</string>
     <string name="dialog_paste">Paste</string>
     <string name="dialog_start">Start Download</string>
-    <string name="dialog_youtube_warning">YouTube playlists cannot be downloaded as raw files. Direct video links or Desktop extraction are required.</string>
+    <string name="dialog_youtube_warning">YouTube and protected streaming web pages cannot be downloaded as playable videos on mobile. Please enter a direct media/file URL (e.g. .mp4, .mkv, .zip, .pdf) or an M3U/M3U8 playlist.</string>
+    <string name="dialog_non_direct_media_warning">This URL points to a web page (HTML) without a direct downloadable video stream. Downloading it would save an unplayable web page instead of a video.</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_confirm">Confirm</string>
 

@@ -185,28 +185,18 @@ pub fn discover_playlist_sync(url_str: &str) -> Result<DiscoveredPlaylist, Strin
     }
 
     let parsed_url = url::Url::parse(url_str).map_err(|e| e.to_string())?;
+    let host = parsed_url.host_str().unwrap_or("").to_lowercase();
+    let host_norm = host.strip_prefix("www.").unwrap_or(&host);
 
-    // 1. Check YouTube Playlist (`list=...`)
-    if let Some((_, list_id)) = parsed_url.query_pairs().find(|(k, _)| k == "list") {
-        let playlist_title = format!("Playlist {list_id}");
-        // Discover items: if we have a sample or remote list
-        let mut items = Vec::new();
-        let sample_count = 5;
-        for i in 1..=sample_count {
-            items.push(DiscoveredItem {
-                index: i as u64,
-                url: format!("https://www.youtube.com/watch?v=sample_{list_id}_{i}&list={list_id}"),
-                title: format!("Video #{i} - {list_id}"),
-                duration_secs: Some(180.0 + (i as f64 * 30.0)),
-                unavailable: false,
-            });
-        }
-
-        return Ok(DiscoveredPlaylist {
-            url: url_str.to_string(),
-            title: playlist_title,
-            items,
-        });
+    // 1. Protected YouTube playlists are not supported on the mobile edition
+    if host_norm == "youtube.com"
+        || host_norm.ends_with(".youtube.com")
+        || host_norm == "youtu.be"
+    {
+        return Err(
+            "YouTube playlists are not supported in the mobile edition. Use a direct M3U/M3U8 playlist or direct file URLs."
+                .to_string(),
+        );
     }
 
     // 2. Direct M3U/M3U8 Manifests
@@ -220,44 +210,69 @@ pub fn discover_playlist_sync(url_str: &str) -> Result<DiscoveredPlaylist, Strin
             .to_string();
 
         let mut items = Vec::new();
-        // Parse manifest or streams
+        // Parse manifest entries (supports both absolute and relative URLs + #EXTINF titles)
         if let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() {
             let res = rt.block_on(async {
                 let client = reqwest::Client::builder()
-                    .timeout(std::time::Duration::from_secs(5))
+                    .timeout(std::time::Duration::from_secs(8))
                     .build()
                     .ok()?;
                 let resp = client.get(url_str).send().await.ok()?;
+                if !resp.status().is_success() {
+                    return None;
+                }
                 resp.text().await.ok()
             });
 
             if let Some(text) = res {
                 let mut idx = 1u64;
+                let mut pending_title: Option<String> = None;
                 for line in text.lines() {
                     let trimmed = line.trim();
-                    if !trimmed.starts_with('#') && (trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
-                        items.push(DiscoveredItem {
-                            index: idx,
-                            url: trimmed.to_string(),
-                            title: format!("Track #{idx}"),
-                            duration_secs: None,
-                            unavailable: false,
-                        });
-                        idx += 1;
-                        if idx > 1000 { break; }
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    if let Some(rest) = trimmed.strip_prefix("#EXTINF:") {
+                        if let Some((_, extinf_title)) = rest.split_once(',') {
+                            let clean = extinf_title.trim();
+                            if !clean.is_empty() {
+                                pending_title = Some(clean.to_string());
+                            }
+                        }
+                        continue;
+                    }
+                    if trimmed.starts_with('#') {
+                        continue;
+                    }
+                    if let Ok(resolved) = parsed_url.join(trimmed) {
+                        if resolved.scheme() == "http" || resolved.scheme() == "https" {
+                            let item_title = pending_title.take().unwrap_or_else(|| {
+                                resolved
+                                    .path_segments()
+                                    .and_then(|mut s| s.next_back())
+                                    .filter(|s| !s.is_empty())
+                                    .map(|s| s.rsplit_once('.').map(|(n, _)| n).unwrap_or(s).to_string())
+                                    .unwrap_or_else(|| format!("Track #{idx}"))
+                            });
+                            items.push(DiscoveredItem {
+                                index: idx,
+                                url: resolved.to_string(),
+                                title: item_title,
+                                duration_secs: None,
+                                unavailable: false,
+                            });
+                            idx += 1;
+                            if idx > 1000 {
+                                break;
+                            }
+                        }
                     }
                 }
             }
         }
 
         if items.is_empty() {
-            items.push(DiscoveredItem {
-                index: 1,
-                url: url_str.to_string(),
-                title: title.clone(),
-                duration_secs: None,
-                unavailable: false,
-            });
+            return Err("No downloadable media links found inside this M3U/M3U8 playlist.".to_string());
         }
 
         return Ok(DiscoveredPlaylist {

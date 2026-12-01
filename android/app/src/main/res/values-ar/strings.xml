@@ -66,7 +66,8 @@
     <string name="dialog_save_location">مجلد الحفظ: Download/Mister Download Manager/</string>
     <string name="dialog_paste">لصق</string>
     <string name="dialog_start">بدء التنزيل</string>
-    <string name="dialog_youtube_warning">لا يمكن تنزيل قوائم تشغيل YouTube كملفات عادية. يلزم رابط تنزيل مباشر أو استخدام نسخة الحاسوب للاستخراج.</string>
+    <string name="dialog_youtube_warning">لا يمكن تنزيل فيديوهات أو قوائم تشغيل YouTube وصفحات البث المحمية على نسخة الموبايل. يُرجى إدخال رابط ملف أو فيديو مباشر (مثل .mp4 أو .mkv أو .zip) أو رابط قائمة M3U/M3U8.</string>
+    <string name="dialog_non_direct_media_warning">هذا الرابط يشير إلى صفحة ويب (HTML) لا تحتوي على رابط فيديو مباشر؛ تنزيله سيحفظ صفحة ويب غير قابلة للتشغيل بدلاً من فيديو.</string>
     <string name="dialog_cancel">إلغاء</string>
     <string name="dialog_confirm">تأكيد</string>
 

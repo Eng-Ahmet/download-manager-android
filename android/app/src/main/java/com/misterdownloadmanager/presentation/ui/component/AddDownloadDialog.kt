@@ -60,7 +60,6 @@ fun AddDownloadDialog(
     // Live video metadata extraction state
     var isExtracting by remember { mutableStateOf(false) }
     var extractedMetadata by remember { mutableStateOf<VideoMetadata?>(null) }
-    var selectedDownloadType by remember { mutableStateOf("VIDEO") } // "VIDEO" or "AUDIO"
     var selectedFormat by remember { mutableStateOf<FormatChoice?>(null) }
 
     fun updateUrl(newUrl: String) {
@@ -77,14 +76,23 @@ fun AddDownloadDialog(
         }
     }
 
+    val isProtectedStreamingUrl = remember(url) {
+        val u = url.trim().lowercase()
+        u.contains("youtube.com/") || u.contains("youtu.be/") || u.contains("youtube-nocookie.com/")
+    }
+
     val isPlaylist = remember(url) {
         val u = url.trim().lowercase()
-        u.contains("list=") || u.contains("/playlist") || u.endsWith(".m3u8") || u.endsWith(".m3u")
+        !isProtectedStreamingUrl && (u.contains("/playlist") || u.endsWith(".m3u8") || u.endsWith(".m3u"))
     }
 
     val isValidScheme = remember(url) {
         val trimmed = url.trim()
         trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)
+    }
+
+    val isUnplayableWebPage = remember(extractedMetadata, isProtectedStreamingUrl) {
+        isProtectedStreamingUrl || (extractedMetadata != null && !extractedMetadata!!.isDirectFile && extractedMetadata!!.formats.isEmpty())
     }
 
     // Auto extract real metadata when valid URL is entered
@@ -98,13 +106,16 @@ fun AddDownloadDialog(
             isExtracting = false
             if (meta != null) {
                 extractedMetadata = meta
-                if (!isCustomFileName && meta.title.isNotBlank()) {
-                    val ext = if (selectedDownloadType == "AUDIO") "mp3" else "mp4"
-                    fileName = "${meta.title}.$ext"
+                val firstFormat = meta.formats.firstOrNull { !it.downloadUrl.isNullOrBlank() }
+                selectedFormat = firstFormat
+                if (!isCustomFileName && meta.isDirectFile && meta.title.isNotBlank()) {
+                    val ext = firstFormat?.ext ?: FileUtils.extractFileNameFromUrl(meta.url).substringAfterLast('.', "")
+                    fileName = if (ext.isNotBlank() && !meta.title.endsWith(".$ext", ignoreCase = true)) {
+                        "${meta.title}.$ext"
+                    } else {
+                        meta.title
+                    }
                 }
-                // Default format
-                selectedFormat = meta.formats.firstOrNull { if (selectedDownloadType == "AUDIO") it.isAudio && !it.isVideo else it.isVideo }
-                    ?: meta.formats.firstOrNull()
             }
         } else {
             extractedMetadata = null
@@ -252,74 +263,22 @@ fun AddDownloadDialog(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Section C: Download Type Selector (Video vs Audio Only)
-                    Text(
-                        text = "Download Type",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = selectedDownloadType == "VIDEO",
-                            onClick = {
-                                selectedDownloadType = "VIDEO"
-                                val ext = "mp4"
-                                fileName = "${meta.title}.$ext"
-                                selectedFormat = meta.formats.firstOrNull { it.isVideo }
-                            },
-                            label = { Text("Video (MP4)") },
-                            leadingIcon = {
-                                if (selectedDownloadType == "VIDEO") {
-                                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        FilterChip(
-                            selected = selectedDownloadType == "AUDIO",
-                            onClick = {
-                                selectedDownloadType = "AUDIO"
-                                val ext = "mp3"
-                                fileName = "${meta.title}.$ext"
-                                selectedFormat = meta.formats.firstOrNull { it.isAudio && !it.isVideo } ?: meta.formats.firstOrNull()
-                            },
-                            label = { Text("Audio Only") },
-                            leadingIcon = {
-                                if (selectedDownloadType == "AUDIO") {
-                                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
+                    // Section C & D: Only show verified downloadable formats (with real downloadUrl)
+                    val verifiedFormats = remember(meta) {
+                        meta.formats.filter { !it.downloadUrl.isNullOrBlank() }
                     }
 
-                    // Section D: Quality / Format Selector
-                    val availableFormats = remember(selectedDownloadType, meta) {
-                        if (selectedDownloadType == "AUDIO") {
-                            meta.formats.filter { it.isAudio }
-                        } else {
-                            meta.formats.filter { it.isVideo }
-                        }
-                    }
-
-                    if (availableFormats.isNotEmpty()) {
+                    if (verifiedFormats.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Available Quality",
+                            text = "Verified Media Stream",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            availableFormats.forEach { fmt ->
+                            verifiedFormats.forEach { fmt ->
                                 val isSelected = selectedFormat?.id == fmt.id
                                 Surface(
                                     color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
@@ -356,9 +315,9 @@ fun AddDownloadDialog(
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                             )
                                             val details = listOfNotNull(
+                                                fmt.sizeBytes?.let { FileUtils.formatFileSize(it) },
                                                 fmt.videoCodec?.let { "Video: $it" },
-                                                fmt.audioCodec?.let { "Audio: $it" },
-                                                fmt.bitrateKbps?.let { "$it kbps" }
+                                                fmt.audioCodec?.let { "Audio: $it" }
                                             ).joinToString(" • ")
                                             if (details.isNotBlank()) {
                                                 Text(
@@ -370,6 +329,41 @@ fun AddDownloadDialog(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // Non-direct webpage / YouTube warning (always visible even if metadata probe fails)
+                AnimatedVisibility(visible = isUnplayableWebPage && !isExtracting) {
+                    Column {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier.padding(12.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (isProtectedStreamingUrl) {
+                                        stringResource(R.string.dialog_youtube_warning)
+                                    } else {
+                                        stringResource(R.string.dialog_non_direct_media_warning)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
                             }
                         }
                     }
@@ -496,7 +490,7 @@ fun AddDownloadDialog(
                         }
                     }
                 },
-                enabled = isValidScheme,
+                enabled = isValidScheme && !isExtracting && !isUnplayableWebPage,
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Text(stringResource(R.string.dialog_start), fontWeight = FontWeight.SemiBold)
