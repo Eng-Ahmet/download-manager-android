@@ -426,5 +426,6 @@ stateDiagram-v2
 - **Upstream Core Engine & Desktop Foundation:** `Copyright (c) 2026 Ahmed Nefzaoui` — [anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) (derived from `v0.5.2`)
 - **Mobile Architecture, Native Android/iOS Frontends & Extended Features:** `Copyright (c) 2026 Hwai Technology` (Eng. Ahmet Asaad Hammoud, Eng. Maya) — [Hwai-technology/download-manager-android](https://github.com/Hwai-technology/download-manager-android)
 - **License:** [GNU General Public License v3.0 or later (`GPL-3.0-or-later`)](LICENSE)
+- **Privacy Policy:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md)
 - **Third-Party & Asset Notices:** [ATTRIBUTION.md](ATTRIBUTION.md)
 - **Technical Reference:** [Mobile Architecture Specification](docs/MOBILE_ARCHITECTURE.md)
