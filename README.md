@@ -8,12 +8,25 @@
 **Independent Mobile Fork Powered by the Mister Download Manager Rust Core (`GPL-3.0-or-later`)**
 
 [![CI Pipeline](https://github.com/Hwai-technology/download-manager-android/actions/workflows/ci.yml/badge.svg)](https://github.com/Hwai-technology/download-manager-android/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Version-v0.5.2--mobile-blue.svg)](https://github.com/Hwai-technology/download-manager-android/releases)
+[![Mobile Release](https://img.shields.io/github/v/release/Hwai-technology/download-manager-android?include_prereleases&label=Latest%20Release&color=1F63D6)](https://github.com/Hwai-technology/download-manager-android/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/Hwai-technology/download-manager-android/total?label=APK%20Downloads&color=22C55E)](https://github.com/Hwai-technology/download-manager-android/releases)
+[![README Views](https://komarev.com/ghpvc/?username=Hwai-technology-download-manager-android&label=README%20Views&color=06B6D4&style=flat)](https://github.com/Hwai-technology/download-manager-android)
+[![GitHub Stars](https://img.shields.io/github/stars/Hwai-technology/download-manager-android?style=flat&color=F59E0B)](https://github.com/Hwai-technology/download-manager-android/stargazers)
 [![Upstream Base](https://img.shields.io/badge/Upstream-anefzaoui%2Fmisterdownloadmanager%20v0.5.2-informational.svg)](https://github.com/anefzaoui/misterdownloadmanager)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3%2B-green.svg)](LICENSE)
 [![Rust Version](https://img.shields.io/badge/Rust-1.95%2B-orange.svg)](https://www.rust-lang.org/)
-[![Android API](https://img.shields.io/badge/Android-API%2026%2B%20(Oreo%2B)-brightgreen.svg)](https://developer.android.com)
+[![Android API](https://img.shields.io/badge/Android-API%2026--36-brightgreen.svg)](https://developer.android.com)
 [![iOS Target](https://img.shields.io/badge/iOS-16.0%2B-lightgrey.svg)](https://developer.apple.com/ios/)
+
+<p>
+  <a href="https://github.com/Hwai-technology/download-manager-android/releases/latest">
+    <img src="https://img.shields.io/badge/Download%20Android%20APK-Full%20Edition%20(Ready%20to%20Install)-22C55E?style=for-the-badge&logo=android&logoColor=white" alt="Download Android Full APK" height="38" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/orgs/Hwai-technology/packages?repo_name=download-manager-android">
+    <img src="https://img.shields.io/badge/GitHub%20Packages-Docker%20Builder-1F63D6?style=for-the-badge&logo=docker&logoColor=white" alt="GitHub Packages" height="38" />
+  </a>
+</p>
 
 **Mobile-First (Native Android · Native iOS) · Shared Rust Core (`crates/mobile` & `crates/engine`) · Inherited Desktop & Extensions**
 
@@ -157,6 +170,15 @@ The mobile frontends adhere to the calibrated Light/Dark high-contrast design to
 ---
 
 ## Release Signing & Distribution Compliance
+
+### Automated Mobile Releases & GitHub Packages
+Pushing a mobile release tag (e.g. `git tag v0.5.2-mobile.2 && git push origin v0.5.2-mobile.2`) or running **Actions → Mobile Release & Packages → Run workflow** ([`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)) automatically:
+1. Cross-compiles the Rust JNI libraries (`arm64-v8a` & `x86_64`).
+2. Builds the installable **Android Full Edition APK** (`MDM-Mobile-<tag>-full.apk`) and **Google Play Edition AAB** (`MDM-Mobile-<tag>-play.aab`) with `SHA256SUMS.txt`.
+3. Publishes a new **GitHub Release** with ready-to-install downloads.
+4. Builds and publishes the reusable Android/Rust Docker builder image to **GitHub Packages (`ghcr.io/hwai-technology/download-manager-android`)**.
+
+To sign release builds automatically in GitHub Actions, add `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` under **Repository Settings → Secrets and variables → Actions**.
 
 ### Android Release Signing (Hwai Technology)
 Release builds published from this repository are signed exclusively with **Hwai Technology's own Android signing keystore** — never with upstream's GPG release key. Provide signing credentials via environment variables (never commit keystores or secrets to Git):

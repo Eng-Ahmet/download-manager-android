@@ -1,0 +1,137 @@
+name: Mobile Release & Packages
+
+on:
+  push:
+    tags:
+      - "mobile-v*"
+      - "v*-mobile*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag to publish (e.g. v0.5.2-mobile.2)"
+        required: true
+        default: "v0.5.2-mobile.2"
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  android-release:
+    name: Build & Publish Android APK / AAB Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain with Android targets
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-linux-android x86_64-linux-android
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: android-release-${{ hashFiles('Cargo.lock') }}
+          restore-keys: android-release-
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Build Rust JNI libraries (arm64-v8a & x86_64)
+        run: bash scripts/build-android-libs.sh
+
+      - name: Configure Android signing keystore (if secrets are provided)
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "${{ runner.temp }}/release.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "keystore_file=${{ runner.temp }}/release.jks" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Notice: ANDROID_KEYSTORE_BASE64 secret not set; building installable Full Debug APK."
+          fi
+
+      - name: Build Android Release Artifacts
+        env:
+          KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_file }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
+          mkdir -p release-dist
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            bash scripts/build-android-bundle.sh
+            cp output/android/app-full-release.apk "release-dist/MDM-Mobile-${TAG}-full.apk"
+            cp output/android/app-play-release.aab "release-dist/MDM-Mobile-${TAG}-play.aab"
+          else
+            bash scripts/build-android-apk.sh
+            cp output/android/app-debug.apk "release-dist/MDM-Mobile-${TAG}-full-debug.apk"
+          fi
+          (cd release-dist && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-dist/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          name: "MDM Mobile ${{ github.event.inputs.tag_name || github.ref_name }}"
+          generate_release_notes: true
+          body: |
+            ## MDM Mobile — Hwai Edition (${{ github.event.inputs.tag_name || github.ref_name }})
+
+            ### Direct Download (Android)
+            - **Full APK (`*-full.apk`):** Ready to install directly on Android devices (supports YouTube, Facebook, Instagram, TikTok, Vimeo, +1,000 video sites, direct links, M3U8 playlists, and built-in Speed Test).
+            - **Play AAB (`*-play.aab`):** Signed Android App Bundle for Google Play Console (compliant with Google Play YouTube policies).
+            - **Checksums (`SHA256SUMS.txt`):** Verify integrity with `sha256sum -c SHA256SUMS.txt`.
+
+            > Licensed under GNU GPL v3.0 or later (`GPL-3.0-or-later`). Derived from [anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) v0.5.2.
+          files: |
+            release-dist/*
+
+  publish-container-package:
+    name: Publish Mobile Builder Container to GHCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push mobile builder image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.mobile
+          target: android-sdk-base
+          push: true
+          labels: |
+            org.opencontainers.image.source=https://github.com/Hwai-technology/download-manager-android
+            org.opencontainers.image.licenses=GPL-3.0-or-later
+          tags: |
+            ghcr.io/hwai-technology/download-manager-android:latest
+            ghcr.io/hwai-technology/download-manager-android:${{ github.event.inputs.tag_name || github.ref_name }}
