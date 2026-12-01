@@ -1,0 +1,51 @@
+name: Android Beta Feedback
+description: Share feedback, suggestions, or issues from Google Play testing of MDM Mobile.
+title: "[Beta Feedback] "
+labels: ["android", "feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing **MDM Mobile**! Please fill out the fields below.
+        Never paste private URLs containing passwords, tokens, or cookies.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature / Screen
+      options:
+        - Dashboard
+        - Downloads
+        - Playlists
+        - Internet Speed Test
+        - Video Metadata Extraction
+        - Notifications / Background Service
+        - Clipboard Detection / Sharesheet
+        - Settings / Theme / Localization
+        - General Suggestion
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version
+      placeholder: "e.g., 0.5.2 (521)"
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device Model & Android Version
+      placeholder: "e.g., Pixel 8 — Android 16"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Feedback or Issue Description
+      description: Describe what worked well, what didn't, or how to reproduce the issue.
+    validations:
+      required: true

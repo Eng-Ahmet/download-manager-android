@@ -25,7 +25,7 @@ android {
         applicationId = "com.hwaitechnology.mdm"
         minSdk = 26
         targetSdk = 36
-        versionCode = 521
+        versionCode = 522
         versionName = "0.5.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
