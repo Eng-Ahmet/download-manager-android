@@ -403,28 +403,42 @@ stateDiagram-v2
 
 ---
 
-## Maintainers, Upstream Credit & License
+## Maintainers, Contributors & License
 
 ### Mobile Edition Maintainers & Engineering Team (Hwai Technology)
 
-| Contributor | Role & Original Contributions | Profile |
-| :--- | :--- | :--- |
-| **Hwai Technology** | Mobile Edition Organization, Distribution & Ecosystem Lead | [@Hwai-technology](https://github.com/Hwai-technology) |
-| **Eng. Ahmet Asaad Hammoud** | Chief Software Architect & Lead Engineer — Native Android & iOS Architecture, `crates/mobile` FFI Core, Playlist & Video Metadata Systems, Speed Test, CI/CD & Security Hardening | [@Eng-Ahmet](https://github.com/Eng-Ahmet) |
-| **Eng. Maya** | Core Logic Engineer & QA Specialist — Business Logic Implementation, Feature Workflows & Cross-Platform Verification | [@Eng-Maya](https://github.com/Eng-Maya) |
+<p align="center">
+  <a href="https://github.com/Hwai-technology" title="Hwai Technology">
+    <img src="art/contributors/hwai-technology.png" width="72" height="72" alt="Hwai Technology" />
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/Eng-Ahmet" title="Eng. Ahmet Asaad Hammoud">
+    <img src="art/contributors/eng-ahmet.png" width="72" height="72" alt="Eng. Ahmet Asaad Hammoud" />
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/Eng-Maya" title="Eng. Maya Yazan Shakko">
+    <img src="art/contributors/eng-maya.png" width="72" height="72" alt="Eng. Maya Yazan Shakko" />
+  </a>
+</p>
+
+| Avatar | Contributor | Role & Original Contributions | Profile |
+| :---: | :--- | :--- | :--- |
+| <a href="https://github.com/Hwai-technology"><img src="art/contributors/hwai-technology.png" width="48" height="48" alt="Hwai Technology" /></a> | **Hwai Technology** | Mobile Edition Organization, Distribution & Ecosystem Lead | [@Hwai-technology](https://github.com/Hwai-technology) |
+| <a href="https://github.com/Eng-Ahmet"><img src="art/contributors/eng-ahmet.png" width="48" height="48" alt="Eng. Ahmet Asaad Hammoud" /></a> | **Eng. Ahmet Asaad Hammoud** | Chief Software Architect & Lead Engineer — Native Android & iOS Architecture, `crates/mobile` FFI Core, Playlist & Video Metadata Systems, Speed Test, CI/CD & Security Hardening | [@Eng-Ahmet](https://github.com/Eng-Ahmet) |
+| <a href="https://github.com/Eng-Maya"><img src="art/contributors/eng-maya.png" width="48" height="48" alt="Eng. Maya Yazan Shakko" /></a> | **Eng. Maya Yazan Shakko** | Core Logic Engineer & QA Specialist — Business Logic Implementation, Feature Workflows & Cross-Platform Verification | [@Eng-Maya](https://github.com/Eng-Maya) |
 
 ### Upstream Project & Original Author
 
-| Author | Original Project & Contributions | Profile |
-| :--- | :--- | :--- |
-| **Ahmed Nefzaoui** | Original Creator & Maintainer of **Mister Download Manager** (`anefzaoui/misterdownloadmanager` — Core Rust Engine `crates/engine`, Desktop App `crates/app`, BitTorrent & Browser Extensions) | [@anefzaoui](https://github.com/anefzaoui) |
+| Avatar | Author | Original Project & Contributions | Profile |
+| :---: | :--- | :--- | :--- |
+| <a href="https://github.com/anefzaoui"><img src="art/contributors/anefzaoui.png" width="48" height="48" alt="Ahmed Nefzaoui" /></a> | **Ahmed Nefzaoui** | Original Creator & Maintainer of **Mister Download Manager** (`anefzaoui/misterdownloadmanager` — Core Rust Engine `crates/engine`, Desktop App `crates/app`, BitTorrent & Browser Extensions) | [@anefzaoui](https://github.com/anefzaoui) |
 
 *Want to contribute? Check out our [Contribution Guidelines](CONTRIBUTING.md) to get started!*
 
 ### Copyright, Attribution & License
 
 - **Upstream Core Engine & Desktop Foundation:** `Copyright (c) 2026 Ahmed Nefzaoui` — [anefzaoui/misterdownloadmanager](https://github.com/anefzaoui/misterdownloadmanager) (derived from `v0.5.2`)
-- **Mobile Architecture, Native Android/iOS Frontends & Extended Features:** `Copyright (c) 2026 Hwai Technology` (Eng. Ahmet Asaad Hammoud, Eng. Maya) — [Hwai-technology/download-manager-android](https://github.com/Hwai-technology/download-manager-android)
+- **Mobile Architecture, Native Android/iOS Frontends & Extended Features:** `Copyright (c) 2026 Hwai Technology` (Eng. Ahmet Asaad Hammoud, Eng. Maya Yazan Shakko) — [Hwai-technology/download-manager-android](https://github.com/Hwai-technology/download-manager-android)
 - **License:** [GNU General Public License v3.0 or later (`GPL-3.0-or-later`)](LICENSE)
 - **Privacy Policy:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md)
 - **Beta Feedback & Support:** [FEEDBACK.md](FEEDBACK.md)
