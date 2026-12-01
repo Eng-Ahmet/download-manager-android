@@ -13,6 +13,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.misterdownloadmanager.R
 import com.misterdownloadmanager.core.MdmNativeBridge
+import com.misterdownloadmanager.core.MediaExtractorService
 import com.misterdownloadmanager.domain.model.DownloadState
 import com.misterdownloadmanager.domain.model.DownloadTask
 import com.misterdownloadmanager.presentation.ui.MainActivity
@@ -88,9 +89,11 @@ class DownloadForegroundService : Service() {
     private fun startPollingEngine() {
         serviceScope.launch {
             while (isActive) {
-                val snapshots = MdmNativeBridge.getAllSnapshots()
+                val snapshots = MediaExtractorService.downloads.value + MdmNativeBridge.getAllSnapshots()
                 val activeDownloads = snapshots.filter {
-                    it.state == DownloadState.DOWNLOADING || it.state == DownloadState.PROBING
+                    it.state == DownloadState.DOWNLOADING ||
+                        it.state == DownloadState.PROBING ||
+                        it.state == DownloadState.COMPLETING
                 }
 
                 // Check completed downloads for completion notifications

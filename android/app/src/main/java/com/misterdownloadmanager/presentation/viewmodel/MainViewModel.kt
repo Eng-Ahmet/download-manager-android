@@ -2,12 +2,15 @@ package com.misterdownloadmanager.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.misterdownloadmanager.core.MediaExtractorService
+import com.misterdownloadmanager.domain.model.DownloadState
 import com.misterdownloadmanager.domain.model.DownloadTask
 import com.misterdownloadmanager.domain.usecase.DownloadUseCases
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
@@ -17,36 +20,51 @@ class MainViewModel(
     private val useCases: DownloadUseCases
 ) : ViewModel() {
 
-    val downloads: StateFlow<List<DownloadTask>> = useCases.getDownloads()
+    private val combinedDownloads = combine(
+        useCases.getDownloads(),
+        MediaExtractorService.downloads
+    ) { rustList, extractedList ->
+        extractedList + rustList
+    }
+
+    val downloads: StateFlow<List<DownloadTask>> = combinedDownloads
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val totalSpeedBytesPerSec: StateFlow<Long> = useCases.getDownloads()
+    val totalSpeedBytesPerSec: StateFlow<Long> = combinedDownloads
         .map { list ->
-            list.filter { it.state == com.misterdownloadmanager.domain.model.DownloadState.DOWNLOADING || it.state == com.misterdownloadmanager.domain.model.DownloadState.PROBING }
+            list.filter {
+                it.state == DownloadState.DOWNLOADING ||
+                    it.state == DownloadState.PROBING ||
+                    it.state == DownloadState.COMPLETING
+            }
                 .mapNotNull { it.speedBytesPerSec }
                 .sum()
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
-    val activeDownloadsCount: StateFlow<Int> = useCases.getDownloads()
+    val activeDownloadsCount: StateFlow<Int> = combinedDownloads
         .map { list ->
-            list.count { it.state == com.misterdownloadmanager.domain.model.DownloadState.DOWNLOADING || it.state == com.misterdownloadmanager.domain.model.DownloadState.PROBING }
+            list.count {
+                it.state == DownloadState.DOWNLOADING ||
+                    it.state == DownloadState.PROBING ||
+                    it.state == DownloadState.COMPLETING
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val queuedDownloadsCount: StateFlow<Int> = useCases.getDownloads()
+    val queuedDownloadsCount: StateFlow<Int> = combinedDownloads
         .map { list ->
-            list.count { it.state == com.misterdownloadmanager.domain.model.DownloadState.WAITING }
+            list.count { it.state == DownloadState.WAITING }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val completedDownloadsCount: StateFlow<Int> = useCases.getDownloads()
+    val completedDownloadsCount: StateFlow<Int> = combinedDownloads
         .map { list ->
-            list.count { it.state == com.misterdownloadmanager.domain.model.DownloadState.DONE }
+            list.count { it.state == DownloadState.DONE }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val totalDownloadedBytes: StateFlow<Long> = useCases.getDownloads()
+    val totalDownloadedBytes: StateFlow<Long> = combinedDownloads
         .map { list ->
             list.sumOf { it.downloadedBytes }
         }
@@ -72,9 +90,13 @@ class MainViewModel(
         _errorMessage.value = null
     }
 
-    fun addDownload(url: String, destPath: String) {
+    fun addDownload(url: String, destPath: String, formatToken: String? = null) {
         viewModelScope.launch {
-            val result = useCases.createDownload(url, destPath)
+            val result = if (formatToken != null && formatToken.startsWith(MediaExtractorService.YTDLP_FORMAT_PREFIX)) {
+                MediaExtractorService.startDownload(url, destPath, formatToken)
+            } else {
+                useCases.createDownload(url, destPath)
+            }
             result.onFailure {
                 _errorMessage.value = it.localizedMessage ?: "Failed to create download"
             }
@@ -83,24 +105,38 @@ class MainViewModel(
 
     fun pauseDownload(id: Long) {
         viewModelScope.launch {
-            useCases.pauseDownload(id)
+            if (MediaExtractorService.isExtractedDownloadId(id)) {
+                MediaExtractorService.cancelDownload(id)
+            } else {
+                useCases.pauseDownload(id)
+            }
         }
     }
 
     fun resumeDownload(id: Long) {
         viewModelScope.launch {
-            useCases.resumeDownload(id)
+            if (!MediaExtractorService.isExtractedDownloadId(id)) {
+                useCases.resumeDownload(id)
+            }
         }
     }
 
     fun cancelDownload(id: Long) {
         viewModelScope.launch {
-            useCases.cancelDownload(id)
+            if (MediaExtractorService.isExtractedDownloadId(id)) {
+                MediaExtractorService.cancelDownload(id)
+            } else {
+                useCases.cancelDownload(id)
+            }
         }
     }
 
     fun removeDownload(id: Long, deleteFileFromDisk: Boolean = false) {
         viewModelScope.launch {
+            if (MediaExtractorService.isExtractedDownloadId(id)) {
+                MediaExtractorService.removeDownload(id, deleteFileFromDisk)
+                return@launch
+            }
             if (deleteFileFromDisk) {
                 val task = downloads.value.find { it.id == id }
                 task?.filePath?.let { path ->

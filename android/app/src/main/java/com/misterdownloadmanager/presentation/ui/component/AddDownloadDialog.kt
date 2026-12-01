@@ -22,12 +22,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.misterdownloadmanager.R
-import com.misterdownloadmanager.core.MdmNativeBridge
+import com.misterdownloadmanager.core.MediaExtractorService
 import com.misterdownloadmanager.domain.model.FormatChoice
 import com.misterdownloadmanager.domain.model.VideoMetadata
 import com.misterdownloadmanager.util.FileUtils
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,7 +34,7 @@ fun AddDownloadDialog(
     defaultDir: String,
     initialUrl: String = "",
     onDismiss: () -> Unit,
-    onConfirm: (url: String, dest: String) -> Unit,
+    onConfirm: (url: String, dest: String, formatToken: String?) -> Unit,
     onConfirmPlaylist: ((url: String, destDir: String, title: String?) -> Unit)? = null
 ) {
     val clipboardManager = LocalClipboardManager.current
@@ -60,6 +58,7 @@ fun AddDownloadDialog(
     // Live video metadata extraction state
     var isExtracting by remember { mutableStateOf(false) }
     var extractedMetadata by remember { mutableStateOf<VideoMetadata?>(null) }
+    var selectedDownloadType by remember { mutableStateOf("VIDEO") } // "VIDEO" or "AUDIO"
     var selectedFormat by remember { mutableStateOf<FormatChoice?>(null) }
 
     fun updateUrl(newUrl: String) {
@@ -76,14 +75,13 @@ fun AddDownloadDialog(
         }
     }
 
-    val isProtectedStreamingUrl = remember(url) {
-        val u = url.trim().lowercase()
-        u.contains("youtube.com/") || u.contains("youtu.be/") || u.contains("youtube-nocookie.com/")
+    val isBlockedByPlayEdition = remember(url) {
+        MediaExtractorService.isBlockedByEdition(url.trim())
     }
 
     val isPlaylist = remember(url) {
         val u = url.trim().lowercase()
-        !isProtectedStreamingUrl && (u.contains("/playlist") || u.endsWith(".m3u8") || u.endsWith(".m3u"))
+        !isBlockedByPlayEdition && (u.endsWith(".m3u8") || u.endsWith(".m3u"))
     }
 
     val isValidScheme = remember(url) {
@@ -91,22 +89,23 @@ fun AddDownloadDialog(
         trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)
     }
 
-    val isUnplayableWebPage = remember(extractedMetadata, isProtectedStreamingUrl) {
-        isProtectedStreamingUrl || (extractedMetadata != null && !extractedMetadata!!.isDirectFile && extractedMetadata!!.formats.isEmpty())
+    val isUnplayableWebPage = remember(extractedMetadata, isBlockedByPlayEdition) {
+        isBlockedByPlayEdition || (extractedMetadata != null && !extractedMetadata!!.isDirectFile && extractedMetadata!!.formats.isEmpty())
     }
 
-    // Auto extract real metadata when valid URL is entered
+    // Auto extract real metadata via Rust direct probe + yt-dlp (YouTube in full, Facebook, TikTok, Instagram, Vimeo, etc.)
     LaunchedEffect(url) {
         val trimmed = url.trim()
         if (isValidScheme && !isPlaylist) {
             isExtracting = true
-            val meta = withContext(Dispatchers.IO) {
-                MdmNativeBridge.extractVideoMetadata(trimmed)
-            }
+            val meta = MediaExtractorService.extractMetadata(trimmed)
             isExtracting = false
             if (meta != null) {
                 extractedMetadata = meta
-                val firstFormat = meta.formats.firstOrNull { !it.downloadUrl.isNullOrBlank() }
+                val verified = meta.formats.filter { !it.downloadUrl.isNullOrBlank() }
+                val firstFormat = verified.firstOrNull {
+                    if (selectedDownloadType == "AUDIO") it.isAudio && !it.isVideo else it.isVideo
+                } ?: verified.firstOrNull()
                 selectedFormat = firstFormat
                 if (!isCustomFileName && meta.isDirectFile && meta.title.isNotBlank()) {
                     val ext = firstFormat?.ext ?: FileUtils.extractFileNameFromUrl(meta.url).substringAfterLast('.', "")
@@ -264,8 +263,67 @@ fun AddDownloadDialog(
                     }
 
                     // Section C & D: Only show verified downloadable formats (with real downloadUrl)
-                    val verifiedFormats = remember(meta) {
+                    val allVerifiedFormats = remember(meta) {
                         meta.formats.filter { !it.downloadUrl.isNullOrBlank() }
+                    }
+                    val hasVideoOptions = remember(allVerifiedFormats) { allVerifiedFormats.any { it.isVideo } }
+                    val hasAudioOnlyOptions = remember(allVerifiedFormats) { allVerifiedFormats.any { it.isAudio && !it.isVideo } }
+
+                    if (hasVideoOptions && hasAudioOnlyOptions) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = selectedDownloadType == "VIDEO",
+                                onClick = {
+                                    selectedDownloadType = "VIDEO"
+                                    val firstVid = allVerifiedFormats.firstOrNull { it.isVideo }
+                                    selectedFormat = firstVid
+                                    if (firstVid != null) {
+                                        fileName = "${meta.title}.${firstVid.ext}"
+                                    }
+                                },
+                                label = { Text("Video (MP4)") },
+                                leadingIcon = {
+                                    if (selectedDownloadType == "VIDEO") {
+                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilterChip(
+                                selected = selectedDownloadType == "AUDIO",
+                                onClick = {
+                                    selectedDownloadType = "AUDIO"
+                                    val firstAud = allVerifiedFormats.firstOrNull { it.isAudio && !it.isVideo }
+                                    selectedFormat = firstAud
+                                    if (firstAud != null) {
+                                        fileName = "${meta.title}.${firstAud.ext}"
+                                    }
+                                },
+                                label = { Text("Audio Only") },
+                                leadingIcon = {
+                                    if (selectedDownloadType == "AUDIO") {
+                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    val verifiedFormats = remember(allVerifiedFormats, selectedDownloadType, hasVideoOptions, hasAudioOnlyOptions) {
+                        if (hasVideoOptions && hasAudioOnlyOptions) {
+                            if (selectedDownloadType == "AUDIO") {
+                                allVerifiedFormats.filter { it.isAudio && !it.isVideo }
+                            } else {
+                                allVerifiedFormats.filter { it.isVideo }
+                            }
+                        } else {
+                            allVerifiedFormats
+                        }
                     }
 
                     if (verifiedFormats.isNotEmpty()) {
@@ -356,7 +414,7 @@ fun AddDownloadDialog(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (isProtectedStreamingUrl) {
+                                    text = if (isBlockedByPlayEdition) {
                                         stringResource(R.string.dialog_youtube_warning)
                                     } else {
                                         stringResource(R.string.dialog_non_direct_media_warning)
@@ -486,7 +544,7 @@ fun AddDownloadDialog(
                             val finalFileName = FileUtils.sanitizeFileName(rawFileName)
                             val baseDir = File(currentFolder)
                             val destFile = FileUtils.getUniqueDestination(baseDir, finalFileName)
-                            onConfirm(trimmedUrl, destFile.absolutePath)
+                            onConfirm(trimmedUrl, destFile.absolutePath, selectedFormat?.id)
                         }
                     }
                 },

@@ -57,13 +57,13 @@ else
     echo "Verified existing JNI libraries in $JNI_LIBS_DIR."
 fi
 
-# 4. Compile APK with Gradle
-echo "Running Gradle assembleDebug..."
+# 4. Compile Full Debug APK with Gradle
+echo "Running Gradle assembleFullDebug..."
 cd "$ROOT_DIR/android"
 chmod +x gradlew
-./gradlew assembleDebug
+./gradlew assembleFullDebug
 
-APK_PATH="$ROOT_DIR/android/app/build/outputs/apk/debug/app-debug.apk"
+APK_PATH="$ROOT_DIR/android/app/build/outputs/apk/full/debug/app-full-debug.apk"
 if [ -f "$APK_PATH" ]; then
     # Export artifact to centralized output directory
     OUTPUT_DIR="$ROOT_DIR/output/android"

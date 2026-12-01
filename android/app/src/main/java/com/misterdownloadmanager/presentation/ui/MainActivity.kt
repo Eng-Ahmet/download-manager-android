@@ -651,8 +651,8 @@ fun MainAppScaffold(
                     showAddDialog = false
                     addDialogInitialUrl = ""
                 },
-                onConfirm = { url, dest ->
-                    viewModel.addDownload(url, dest)
+                onConfirm = { url, dest, formatToken ->
+                    viewModel.addDownload(url, dest, formatToken)
                     onStartService()
                     showAddDialog = false
                     addDialogInitialUrl = ""

@@ -25,12 +25,26 @@ android {
         applicationId = "com.hwaitechnology.mdm"
         minSdk = 26
         targetSdk = 36
-        versionCode = 523
+        versionCode = 524
         versionName = "0.5.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            dimension = "edition"
+            buildConfigField("Boolean", "ALLOW_YOUTUBE", "true")
+            buildConfigField("String", "EDITION_NAME", "\"Full Edition\"")
+        }
+        create("play") {
+            dimension = "edition"
+            buildConfigField("Boolean", "ALLOW_YOUTUBE", "false")
+            buildConfigField("String", "EDITION_NAME", "\"Play Edition\"")
         }
     }
 
@@ -68,6 +82,12 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
     sourceSets {
         getByName("main") {
@@ -90,6 +110,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.google.code.gson)
+    implementation(libs.youtubedl.library)
+    implementation(libs.youtubedl.ffmpeg)
 
     debugImplementation(libs.androidx.ui.tooling)
 }
